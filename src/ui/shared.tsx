@@ -64,7 +64,7 @@ export function BoxStrip({ boxes }: { boxes: number[] }) {
 }
 
 export type Change = (data: Data) => Data;
-export type Commit = (change: Change) => Promise<Data | undefined>;
+export type Commit = (change: Change, replace?: boolean) => Promise<Data | undefined>;
 export type Speak = (language: string, value: string, slow?: boolean) => void;
 
 export function elapsed(seconds: number): string {

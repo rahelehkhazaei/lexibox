@@ -1,5 +1,5 @@
-import { defaultSettings, emptyEntry } from './model';
-import type { Data, Entry } from './model';
+import { defaultSettings, emptyEntry } from '../../src/domain/model';
+import type { Data, Entry } from '../../src/domain/model';
 
 const collectionId = 'starter-ru';
 const starter: Array<Partial<Entry> & Pick<Entry, 'spelling' | 'stressed' | 'meanings'>> = [

@@ -6,6 +6,7 @@ import type { Data, Grade, Mode, Scope, SessionConfig } from '../domain/model';
 import { candidates, closeSession, contextPosition, correctRejection, currentEntry, expected, next, promptFor, startSession, submit } from '../domain/session';
 import { allowance } from '../domain/study';
 import { isAndroid } from '../native';
+import { useConfirmation } from './Confirmation';
 import { AudioButton, BoxStrip, Empty, SectionHeader, modeDescriptions, modeIcons, modeName } from './shared';
 import type { Commit, Speak } from './shared';
 
@@ -19,6 +20,7 @@ export function Practice({ data, day, mode, setMode, commit, speak, sessionVisib
   data: Data; day: string; mode: Mode; setMode: (mode: Mode) => void; commit: Commit; speak: Speak;
   sessionVisible: boolean; setSessionVisible: (value: boolean) => void; busy: boolean;
 }) {
+  const confirm = useConfirmation();
   const [scope, setScope] = useState<Scope>('due');
   const [collectionId, setCollection] = useState('');
   const [shuffle, setShuffle] = useState(false);
@@ -66,7 +68,7 @@ export function Practice({ data, day, mode, setMode, commit, speak, sessionVisib
       <div className="section-line start-line">
         <p role="status">{limit ? 'Daily study allowance reached.' : `${available} eligible ${available === 1 ? 'entry' : 'entries'}`}</p>
         <button className="button primary" disabled={!available || limit || busy} onClick={async () => {
-          if (session && session.status !== 'complete' && !window.confirm('End the saved session and start a new one?')) return;
+          if (session && session.status !== 'complete' && !await confirm({ title: 'Start a new session?', message: 'Your saved session will end. Its submitted reviews stay in your history.', action: 'Start practice' })) return;
           const saved = await commit((current) => {
             const stamp = studyStamp();
             if (!allowance(current, stamp.day, config.language).remaining || !candidates(current, config, stamp.day).length) return current;
@@ -82,6 +84,7 @@ export function Practice({ data, day, mode, setMode, commit, speak, sessionVisib
 function PracticeSession({ data, commit, speak, day, busy, limit, goBack }: {
   data: Data; commit: Commit; speak: Speak; day: string; busy: boolean; limit: boolean; goBack: () => void;
 }) {
+  const confirm = useConfirmation();
   const session = data.session!;
   const question = currentEntry(data);
   const attempt = session.attempt;
@@ -126,7 +129,7 @@ function PracticeSession({ data, commit, speak, day, busy, limit, goBack }: {
     if (await commit((current) => closeSession(current, studyStamp()))) goBack();
   };
   const restart = async () => {
-    if (!window.confirm('Restart with the current vocabulary and review schedule?') || limit) return;
+    if (limit || !await confirm({ title: 'Restart practice?', message: 'Start again with your current vocabulary and review schedule.', action: 'Restart' })) return;
     await commit((current) => {
       const stamp = studyStamp();
       if (!allowance(current, stamp.day, config.language).remaining) return current;

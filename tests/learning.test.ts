@@ -4,7 +4,7 @@ import { addDays, daysBetween, localDay, promotionDayPassed, studyStamp } from '
 import { intervals, schedule } from '../src/domain/leitner';
 import type { AttemptEvent, Data, Mode, ReviewState, SessionConfig } from '../src/domain/model';
 import { candidates, closeSession, contextPosition, correctRejection, currentEntry, next, promptFor, startSession, submit } from '../src/domain/session';
-import { initialData } from '../src/domain/starter';
+import { initialData } from './fixtures/starter';
 import { addStudyTime, allowance } from '../src/domain/study';
 import { exportBackup, restoreBackup } from '../src/domain/transfer';
 

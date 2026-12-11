@@ -52,4 +52,36 @@ public class LexiDatabaseTest {
             assertEquals(4, database.read().getJSONObject("data").getJSONObject("session").getInt("cursor"));
         }
     }
+
+    @Test public void replacementClearsRecordsAndRollsBackOnFailure() throws Exception {
+        try (LexiDatabase database = new LexiDatabase(context, filename)) {
+            JSONObject before = new JSONObject("""
+                {"settings":{"theme":"dark"},"session":{"cursor":1},"tables":{
+                  "entries":{"put":[{"id":"word","value":{"id":"word"}}],"remove":[]},
+                  "history":{"put":[{"id":"attempt","value":{"id":"attempt"}}],"remove":[]}
+                }}
+                """);
+            database.write(0, before);
+            JSONObject bad = new JSONObject("""
+                {"replace":true,"tables":{"reviews":{"put":[{"id":"broken"}],"remove":[]}}}
+                """);
+            assertThrows(org.json.JSONException.class, () -> database.write(1, bad));
+            JSONObject intact = database.read().getJSONObject("data");
+            assertEquals(1, intact.getJSONArray("entries").length());
+            assertEquals(1, intact.getJSONArray("history").length());
+            assertEquals("dark", intact.getJSONObject("settings").getString("theme"));
+
+            JSONObject replacement = new JSONObject("""
+                {"replace":true,"settings":{"theme":"light"},"session":null,"tables":{
+                  "entries":{"put":[{"id":"new","value":{"id":"new"}}],"remove":[]}
+                }}
+                """);
+            assertEquals(2, database.write(1, replacement));
+            JSONObject restored = database.read().getJSONObject("data");
+            assertEquals("new", restored.getJSONArray("entries").getJSONObject(0).getString("id"));
+            assertEquals(0, restored.getJSONArray("history").length());
+            assertEquals("light", restored.getJSONObject("settings").getString("theme"));
+            assertTrue(restored.isNull("session"));
+        }
+    }
 }

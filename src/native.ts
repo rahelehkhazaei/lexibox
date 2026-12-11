@@ -1,17 +1,20 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import type { Data } from './domain/model';
+import type { Data, Settings } from './domain/model';
+import type { PluginListenerHandle } from '@capacitor/core';
 import { reviewKey } from './domain/model';
-import { initialData } from './domain/starter';
+import { emptyLibrary, migrateStarterLibrary } from './domain/library';
 import { readData } from './domain/transfer';
 
 type Table = 'entries' | 'collections' | 'reviews' | 'history' | 'study';
 type Row = { id: string; value: Data[Table][number] };
 type Change = { put: Row[]; remove: string[] };
-type Patch = { tables: Partial<Record<Table, Change>>; settings?: Data['settings']; session?: Data['session'] };
+type Patch = { replace?: boolean; tables: Partial<Record<Table, Change>>; settings?: Data['settings']; session?: Data['session'] };
 
 interface StoragePlugin {
   read(): Promise<{ revision: number; data?: Data }>;
   write(options: { revision: number; patch: Patch }): Promise<{ revision: number }>;
+  importDocument(): Promise<{ cancelled: true } | { cancelled: false; name: string; content: string }>;
+  shareDocument(options: { name: string; content: string; mime: string }): Promise<void>;
   exportDocument(options: { name: string; content: string; mime: string }): Promise<{ saved: boolean }>;
 }
 interface VoicePlugin {
@@ -24,6 +27,12 @@ interface ReminderPlugin {
   configure(options: { enabled: boolean; hour: number; minute: number; requestPermission: boolean }): Promise<{ enabled: boolean }>;
 }
 
+interface AppearancePlugin {
+  set(options: { theme: Settings['theme'] }): Promise<{ dark: boolean }>;
+  addListener(event: 'appearanceChanged', listener: (event: { dark: boolean }) => void): Promise<PluginListenerHandle>;
+}
+
+export const appearance = registerPlugin<AppearancePlugin>('LexiAppearance');
 const storage = registerPlugin<StoragePlugin>('LexiStorage');
 const voice = registerPlugin<VoicePlugin>('LexiVoice');
 const reminders = registerPlugin<ReminderPlugin>('LexiReminders');
@@ -55,26 +64,27 @@ const browserKey = 'lexibox-data-v1';
 
 export interface Repository {
   get(): Data;
-  commit(change: (data: Data) => Data): Promise<Data>;
+  commit(change: (data: Data) => Data, replace?: boolean): Promise<Data>;
 }
 
 export async function openRepository(): Promise<Repository> {
   const raw = isAndroid ? await storage.read() : { revision: 0, data: JSON.parse(localStorage.getItem(browserKey) ?? 'null') as unknown };
   let revision = raw.revision;
-  let current = raw.data ? readData(raw.data) : initialData();
-  const persist = async (before: Data | undefined, after: Data) => {
-    if (isAndroid) ({ revision } = await storage.write({ revision, patch: changed(before, after) }));
+  const stored = raw.data ? readData(raw.data) : undefined;
+  let current = stored ? await migrateStarterLibrary(stored) : emptyLibrary();
+  const persist = async (before: Data | undefined, after: Data, replace = false) => {
+    if (isAndroid) ({ revision } = await storage.write({ revision, patch: { ...changed(replace ? undefined : before, after), replace } }));
     else localStorage.setItem(browserKey, JSON.stringify(after));
   };
-  if (!raw.data) await persist(undefined, current);
+  if (stored !== current) await persist(stored, current);
   let pending: Promise<unknown> = Promise.resolve();
   return {
     get: () => current,
-    commit(change) {
+    commit(change, replace) {
       const operation = pending.then(async () => {
         const after = change(current);
         if (after !== current) {
-          await persist(current, after);
+          await persist(current, after, replace);
           current = after;
         }
         return current;
@@ -85,8 +95,13 @@ export async function openRepository(): Promise<Repository> {
   };
 }
 
-export async function saveFile(name: string, content: string, mime: string): Promise<boolean> {
-  if (isAndroid) return (await storage.exportDocument({ name, content, mime })).saved;
+export const pickImportFile = () => storage.importDocument();
+
+export async function saveFile(name: string, content: string, mime: string, share = false): Promise<boolean> {
+  if (isAndroid) {
+    if (share) { await storage.shareDocument({ name, content, mime }); return true; }
+    return (await storage.exportDocument({ name, content, mime })).saved;
+  }
   const url = URL.createObjectURL(new Blob([content], { type: mime }));
   const link = document.createElement('a');
   link.href = url;

@@ -1,6 +1,6 @@
 # LexiBox
 
-LexiBox is an offline-first Android vocabulary trainer. It starts with 14 editable Russian words and phrases and a bundled Russian–English dictionary. German and other languages work with manually entered or imported vocabulary. The Android package ID is `com.lexibox.app`.
+LexiBox is an offline-first Android vocabulary trainer with a bundled Russian–English dictionary. A new installation starts with an empty library. Add words, import an existing list, or download a template from **Vocabulary**. German and other languages work with manually entered or imported vocabulary. The Android package ID is `com.lexibox.app`.
 
 ## Install a debug APK
 
@@ -11,7 +11,7 @@ sha256sum -c SHA256SUMS.txt
 adb install -r lexibox-debug.apk
 ```
 
-You can also open the APK on an Android device and allow installation from the app that opens it. Builds use Android’s debug signing. A debug APK signed on a different runner can require a clean installation. Export a full backup before uninstalling any installed build. Google Play publication is unnecessary.
+You can also open the APK on an Android device and allow installation from the app that opens it. Builds use Android’s debug signing. Android accepts an in-place update when the APK uses the same signing key as the installed app. Separate GitHub Actions runners may sign with different debug keys. If Android reports a signing mismatch, export a full backup before uninstalling the previous build and restore it from the new installation. Google Play publication is unnecessary.
 
 ## Build from source
 
@@ -32,6 +32,10 @@ The APK is at `android/app/build/outputs/apk/debug/app-debug.apk` relative to th
 
 The Android workflow runs for pull requests and pushes against `main` or `master`. GitHub also exposes the workflow dispatch button after the workflow exists on the default branch. The current repository default branch is `master`.
 
+## Appearance
+
+Choose **Light**, **Dark**, or **System default** in **Settings → Appearance**. Changes apply immediately and persist on the device. System default follows Android’s theme. Android’s picker and share sheet are system screens and follow Android’s settings.
+
 ## Practice and pronunciation
 
 - The six modes each maintain their own schedule. Due independent recall with Good or Easy moves up one box. Hard shortens a due review’s interval while retaining its box. Again and misses reset to Box 1. Early correct practice, retries, reveals and slow listening prompts don’t advance a box.
@@ -42,7 +46,11 @@ The Android workflow runs for pull requests and pushes against `main` or `master
 
 ## Import, export and backups
 
-Use **Settings → Data and backups**. The first occurrence of a spelling per language is kept, and later duplicates are reported and skipped. A vocabulary import leaves stored history intact. A full backup restores vocabulary, settings, collection membership, review history, study time and the saved session. Exported backups are plain JSON.
+In **Vocabulary**, use **Import Words** to choose a UTF-8 CSV or JSON file, or paste CSV, JSON, or lines of words and meanings separated by a tab or pipe. The preview marks invalid rows and duplicates before any write. Choose to skip duplicates, update existing entries, or add separate entries. Updates keep existing review history and schedules. Entries without an authored context get an example-based cloze when possible or a cue based on the imported meaning.
+
+Use the vocabulary filters and select words to export a subset, or choose **Export** and pick a category, tag, or Leitner box. Boxes belong to individual training modes. **Any mode** includes entries in the selected box in at least one mode. Choose CSV for spreadsheet editing or JSON for vocabulary and review history. Android can save to a location you select or open its share sheet.
+
+Use **Settings → Data and backups → Restore backup** to pick a validated JSON backup. Merge keeps local settings and the saved session, deduplicates matching history, and uses the latest matching review. For overlapping per-language study times it uses the longer recorded time for the day. Replace restores the whole validated snapshot in one transaction after confirmation. A scoped JSON export contains the filtered entries and their learning history. Use the all-word JSON backup to capture the saved session and daily study time.
 
 A minimal JSON file can contain an array of entries. External tools such as ChatGPT can produce this format. Include source information for dictionary-derived content and leave unknown fields empty.
 
@@ -61,7 +69,7 @@ A minimal JSON file can contain an array of entries. External tools such as Chat
 ]
 ```
 
-A minimal CSV uses `language,spelling,meanings`. Separate multiple meanings with `|`. LexiBox CSV exports include every field and encode nested examples, prompts, and sources as JSON within CSV cells. Use vocabulary JSON for complete transfer between apps whenever possible.
+A minimal CSV uses `language,spelling,meanings`. Separate multiple meanings with `|`. LexiBox CSV exports include every field, including category, tags and notes. The first example and its translation have their own columns. Additional examples, prompts, and sources use JSON within their CSV cells. Use vocabulary JSON for complete transfer between apps whenever possible.
 
 ## Release signing
 

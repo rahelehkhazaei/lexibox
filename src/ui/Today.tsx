@@ -2,11 +2,13 @@ import { ArrowRight, BookOpenText, CalendarDays, Clock3, Layers3, Play, Plus, Sp
 import { candidates, compatible } from '../domain/session';
 import { allowance } from '../domain/study';
 import type { Data, Mode } from '../domain/model';
-import { BoxStrip, ModeSelect, SectionHeader, elapsed, modeName } from './shared';
+import type { TransferView } from './BulkTransfer';
+import { LibraryEmptyActions } from './Vocabulary';
+import { BoxStrip, Empty, ModeSelect, SectionHeader, elapsed, modeName } from './shared';
 
-export function Today({ data, day, mode, onMode, begin, resume, openPractice, openVocabulary, openProgress }: {
+export function Today({ data, day, mode, onMode, begin, resume, openPractice, openVocabulary, openProgress, openTransfer }: {
   data: Data; day: string; mode: Mode; onMode: (mode: Mode) => void;
-  begin: () => void; resume: () => void; openPractice: () => void; openVocabulary: () => void; openProgress: () => void;
+  begin: () => void; resume: () => void; openPractice: () => void; openVocabulary: () => void; openProgress: () => void; openTransfer: (view: TransferView) => void;
 }) {
   const language = data.settings.language;
   const name = data.settings.languages.find((item) => item.code === language)?.name ?? language;
@@ -20,6 +22,13 @@ export function Today({ data, day, mode, onMode, begin, resume, openPractice, op
   const progress = Math.min(1, study.used / study.target);
   const session = data.session?.status !== 'complete' ? data.session : null;
   const date = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`));
+  if (!entries.length && !session) return <>
+    <SectionHeader title="Today" />
+    <Empty title="Build your vocabulary">
+      <p>Add your first word or import a list to start practising.</p>
+      <LibraryEmptyActions add={openVocabulary} open={openTransfer} />
+    </Empty>
+  </>;
   return <>
     <SectionHeader title="Today">
       <span className="date-pill"><CalendarDays size={16} />{date}</span>

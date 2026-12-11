@@ -1,8 +1,8 @@
 import { Bell, Download, FileUp, Globe2, Palette, Shield, Volume2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { exportBackup, exportCsv, exportVocabulary, importVocabulary, restoreBackup } from '../domain/transfer';
+import { useEffect, useState } from 'react';
 import type { Data, Settings as Preferences } from '../domain/model';
-import { configureReminder, isAndroid, saveFile, speech } from '../native';
+import { configureReminder, isAndroid, speech } from '../native';
+import type { TransferView } from './BulkTransfer';
 import { AudioButton, LanguageSelect, SectionHeader } from './shared';
 import type { Commit, Speak } from './shared';
 
@@ -16,17 +16,14 @@ function Minutes({ value, label, onChange }: { value: number; label: string; onC
   </label>;
 }
 
-export function Settings({ data, commit, speak }: { data: Data; commit: Commit; speak: Speak }) {
+export function Settings({ data, commit, speak, openTransfer }: { data: Data; commit: Commit; speak: Speak; openTransfer: (view: TransferView) => void }) {
   const settings = data.settings;
   const language = settings.language;
   const name = settings.languages.find((item) => item.code === language)?.name ?? language;
   const [voice, setVoice] = useState('');
   const [message, setMessage] = useState('');
-  const [transferBusy, setTransferBusy] = useState(false);
   const [reminderBusy, setReminderBusy] = useState(false);
   const [newLanguage, setNewLanguage] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const fileKind = useRef<'vocabulary' | 'backup'>('vocabulary');
   const update = (patch: Partial<Preferences>) => commit((current) => ({ ...current, settings: { ...current.settings, ...patch } }));
 
   useEffect(() => {
@@ -56,54 +53,13 @@ export function Settings({ data, commit, speak }: { data: Data; commit: Commit; 
     } finally { setReminderBusy(false); }
   };
 
-  const exportFile = async (kind: 'backup' | 'json' | 'csv') => {
-    setTransferBusy(true);
-    setMessage('');
-    try {
-      const content = kind === 'backup' ? exportBackup(data) : kind === 'csv' ? exportCsv(data) : exportVocabulary(data);
-      const filename = `lexibox-${kind === 'backup' ? 'backup' : 'vocabulary'}.${kind === 'csv' ? 'csv' : 'json'}`;
-      if (await saveFile(filename, content, kind === 'csv' ? 'text/csv' : 'application/json')) setMessage('Export saved.');
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'The export could not be saved.'); }
-    finally { setTransferBusy(false); }
-  };
-
-  const importFile = async (file: File, kind: 'vocabulary' | 'backup') => {
-    setTransferBusy(true);
-    setMessage('');
-    try {
-      if (file.size > 25 * 1024 * 1024) throw new Error('Choose a file smaller than 25 MB.');
-      const text = await file.text();
-      if (kind === 'backup') {
-        const restored = restoreBackup(text);
-        if (!window.confirm('Replace all local entries, review history, settings and the saved session with this backup?')) return;
-        const saved = await commit(() => restored);
-        if (saved) {
-          const enabled = await configureReminder(saved.settings.reminder);
-          if (saved.settings.reminder.enabled !== enabled && isAndroid) {
-            await update({ reminder: { ...saved.settings.reminder, enabled } });
-            setMessage('Backup restored. Enable the daily reminder after allowing Android notifications.');
-          } else setMessage('Backup restored.');
-        }
-      } else {
-        const type = file.name.toLowerCase().endsWith('.csv') || file.type === 'text/csv' ? 'csv' : 'json';
-        let outcome: ReturnType<typeof importVocabulary> | undefined;
-        const saved = await commit((current) => {
-          outcome = importVocabulary(current, text, type);
-          return outcome.data;
-        });
-        if (saved && outcome) setMessage(`${outcome.added} added · ${outcome.duplicates} duplicates skipped.`);
-      }
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'This file could not be imported.'); }
-    finally { setTransferBusy(false); }
-  };
-
   return <>
     <SectionHeader title="Settings" />
     {message && <p className="inline-notice sticky-notice" role="status">{message}</p>}
     <section className="panel panel-pad settings-panel">
       <div className="settings-title"><span className="tile-icon"><Palette size={21} /></span><div><h2>Appearance</h2><p>Choose your display theme.</p></div></div>
-      <div className="chips">{(['light', 'dark', 'system'] as const).map((theme) =>
-        <button key={theme} className="chip capitalize" aria-pressed={settings.theme === theme} onClick={() => void update({ theme })}>{theme}</button>)}</div>
+      <div className="chips">{([['light', 'Light'], ['dark', 'Dark'], ['system', 'System default']] as const).map(([theme, title]) =>
+        <button key={theme} className="chip capitalize" aria-pressed={settings.theme === theme} onClick={() => void update({ theme })}>{title}</button>)}</div>
     </section>
     <section className="panel panel-pad settings-panel">
       <div className="settings-title"><span className="tile-icon mint"><Globe2 size={21} /></span><div><h2>Study preferences</h2><p>Choose a language and your daily study time.</p></div></div>
@@ -155,17 +111,11 @@ export function Settings({ data, commit, speak }: { data: Data; commit: Commit; 
     </section>
     <section className="panel panel-pad settings-panel">
       <div className="settings-title"><span className="tile-icon"><Shield size={21} /></span><div><h2>Data and backups</h2><p>Export your vocabulary or save your full study history.</p></div></div>
-      <input ref={inputRef} type="file" accept=".json,.csv,application/json,text/csv,text/plain" hidden onChange={(event) => {
-        const file = event.target.files?.[0];
-        event.currentTarget.value = '';
-        if (file) void importFile(file, fileKind.current);
-      }} />
       <div className="action-row">
-        <button className="button secondary" disabled={transferBusy} onClick={() => { fileKind.current = 'vocabulary'; inputRef.current?.click(); }}><FileUp size={17} /> Import vocabulary</button>
-        <button className="button secondary" disabled={transferBusy} onClick={() => void exportFile('json')}><Download size={17} /> Export JSON</button>
-        <button className="button secondary" disabled={transferBusy} onClick={() => void exportFile('csv')}><Download size={17} /> Export CSV</button>
-        <button className="button secondary" disabled={transferBusy} onClick={() => void exportFile('backup')}><Download size={17} /> Full backup</button>
-        <button className="button secondary" disabled={transferBusy} onClick={() => { fileKind.current = 'backup'; inputRef.current?.click(); }}><FileUp size={17} /> Restore backup</button>
+        <button className="button secondary" onClick={() => openTransfer({ kind: 'import' })}><FileUp size={17} /> Import Words</button>
+        <button className="button secondary" onClick={() => openTransfer({ kind: 'export' })}><Download size={17} /> Export vocabulary or backup</button>
+        <button className="button secondary" onClick={() => openTransfer({ kind: 'restore' })}><FileUp size={17} /> Restore backup</button>
+        <button className="button secondary" onClick={() => openTransfer({ kind: 'template' })}><Download size={17} /> Download Import Template</button>
       </div>
       <p className="muted small">OpenRussian and contributors provide the adapted offline Russian dictionary under CC BY-SA 4.0.</p>
     </section>

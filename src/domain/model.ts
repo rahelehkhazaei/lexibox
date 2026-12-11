@@ -35,6 +35,7 @@ export interface Entry {
   contexts: ContextPrompt[];
   source: Source;
   tags: string[];
+  notes: string;
   difficulty: 'beginner' | 'intermediate' | 'advanced';
   collectionId: string;
   createdAt: string;
@@ -135,6 +136,7 @@ export interface StudyTime {
 
 export interface Settings {
   theme: 'light' | 'dark' | 'system';
+  starterCleanupDone?: boolean;
   language: string;
   languages: Language[];
   strictYo: boolean;
@@ -157,7 +159,7 @@ export interface Data {
 
 export function defaultSettings(): Settings {
   return {
-    theme: 'system', language: 'ru',
+    theme: 'system', starterCleanupDone: true, language: 'ru',
     languages: [{ code: 'ru', name: 'Russian' }, { code: 'de', name: 'German' }],
     strictYo: false, rate: 1, autoplay: true, dailyMinutes: 45,
     allowances: { ru: 8, de: 8 }, reminder: { enabled: false, time: '19:00' },
@@ -169,7 +171,7 @@ export function emptyEntry(language: string, collectionId: string, now = new Dat
     id: crypto.randomUUID(), language, collectionId, spelling: '', stressed: '', meanings: [],
     synonyms: [], alternatives: [], englishAlternatives: [], phonetic: '', ipa: '', partOfSpeech: '', gender: '',
     grammar: '', inflections: '', aspect: '', partner: '', examples: [], contexts: [],
-    source: { name: '', url: '', license: '' }, tags: [], difficulty: 'beginner',
+    source: { name: '', url: '', license: '' }, tags: [], notes: '', difficulty: 'beginner',
     createdAt: now.toISOString(), updatedAt: now.toISOString(),
   };
 }

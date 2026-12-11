@@ -13,28 +13,36 @@ export function saveEntry(data: Data, entry: Entry, now = new Date()): Data {
     throw new Error('Choose a collection in the entry’s language.');
   }
   if (!data.settings.languages.some(({ code }) => code === clean.language)) throw new Error('Choose a supported language.');
-  if (data.entries.some((other) => other.id !== clean.id && spellingKey(other) === spellingKey(clean))) {
+  const former = data.entries.find(({ id }) => id === clean.id);
+  if ((!former || spellingKey(former) !== spellingKey(clean))
+    && data.entries.some((other) => other.id !== clean.id && spellingKey(other) === spellingKey(clean))) {
     throw new Error('This spelling already exists in this language.');
   }
-  const former = data.entries.find(({ id }) => id === clean.id);
   if (former && former.language !== clean.language) throw new Error('Create a separate entry to change the language.');
   const entries = former ? data.entries.map((item) => item === former ? { ...clean, createdAt: former.createdAt } : item) : [...data.entries, clean];
   return { ...data, entries };
 }
 
 export function deleteEntry(data: Data, id: string, stamp: Stamp): Data {
-  const active = currentEntry(data)?.id === id && data.session?.attempt ? next(data, stamp) : data;
+  return deleteEntries(data, new Set([id]), stamp);
+}
+
+export function deleteEntries(data: Data, ids: ReadonlySet<string>, stamp: Stamp): Data {
+  const currentId = currentEntry(data)?.id;
+  const removesCurrent = currentId !== undefined && ids.has(currentId);
+  const active = removesCurrent && data.session?.attempt ? next(data, stamp) : data;
   let session = active.session;
   if (session) {
-    const queue = session.queue.filter((item) => item.entryId !== id);
-    const cursor = session.queue.slice(0, session.cursor).filter((item) => item.entryId !== id).length;
+    const queue = session.queue.filter((item) => !ids.has(item.entryId));
+    const cursor = session.queue.slice(0, session.cursor).filter((item) => !ids.has(item.entryId)).length;
     const first = { ...session.first };
-    delete first[id];
+    for (const id of ids) delete first[id];
     session = {
       ...session, queue, cursor, first,
-      input: currentEntry(active)?.id === id ? '' : session.input,
+      input: removesCurrent ? '' : session.input,
       status: cursor >= queue.length ? 'complete' : session.status,
+      ...(removesCurrent ? { hintUsed: false } : {}),
     };
   }
-  return { ...active, entries: active.entries.filter((item) => item.id !== id), reviews: active.reviews.filter((item) => item.entryId !== id), session };
+  return { ...active, entries: active.entries.filter((item) => !ids.has(item.id)), reviews: active.reviews.filter((item) => !ids.has(item.entryId)), session };
 }

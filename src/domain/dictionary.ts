@@ -1,6 +1,5 @@
 import { normalize } from './answers';
 import type { Entry } from './model';
-import { initialData } from './starter';
 
 export type Enrichment = Pick<Entry, 'spelling' | 'meanings' | 'source'> & Partial<Entry>;
 export interface VocabularyProvider {
@@ -8,20 +7,6 @@ export interface VocabularyProvider {
   supports(language: string): boolean;
   lookup(query: string, language: string): Promise<Enrichment[]>;
 }
-
-const starter = initialData().entries;
-const starterProvider: VocabularyProvider = {
-  name: 'LexiBox starter',
-  supports: (language) => language === 'ru',
-  async lookup(query) {
-    return ranked(starter, query).map((entry) => ({
-      spelling: entry.spelling, stressed: entry.stressed, meanings: entry.meanings, synonyms: entry.synonyms,
-      ipa: entry.ipa, phonetic: entry.phonetic, partOfSpeech: entry.partOfSpeech, gender: entry.gender,
-      grammar: entry.grammar, inflections: entry.inflections, aspect: entry.aspect, examples: entry.examples,
-      contexts: entry.contexts, source: entry.source,
-    }));
-  },
-};
 
 const source = {
   name: 'OpenRussian dictionary (adapted)',
@@ -61,7 +46,7 @@ const openRussian: VocabularyProvider = {
   },
 };
 
-export async function lookup(query: string, language: string, providers = [starterProvider, openRussian]) {
+export async function lookup(query: string, language: string, providers = [openRussian]) {
   const available = providers.filter((provider) => provider.supports(language));
   const results = await Promise.allSettled(available.map((provider) => provider.lookup(query, language)));
   const matches = results.flatMap((result) => result.status === 'fulfilled' ? result.value : []);

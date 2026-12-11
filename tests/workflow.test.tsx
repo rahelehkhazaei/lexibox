@@ -6,6 +6,9 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import type { Mode } from '../src/domain/model';
 import { openRepository } from '../src/native';
 import type { Repository } from '../src/native';
+import { initialData } from './fixtures/starter';
+import type { TransferView } from '../src/ui/BulkTransfer';
+import { ConfirmProvider } from '../src/ui/Confirmation';
 import { Practice } from '../src/ui/Practice';
 import { Vocabulary } from '../src/ui/Vocabulary';
 import type { Change } from '../src/ui/shared';
@@ -17,6 +20,7 @@ function Workflow({ repo }: { repo: Repository }) {
   const [view, setView] = useState('vocabulary');
   const [mode, setMode] = useState<Mode>('recognition');
   const [editId, setEditId] = useState<string | null>('new');
+  const [transfer, setTransfer] = useState<TransferView | null>(null);
   const [sessionVisible, setSessionVisible] = useState(false);
   const speak = vi.fn();
   const commit = async (change: Change) => {
@@ -24,14 +28,15 @@ function Workflow({ repo }: { repo: Repository }) {
     setData(saved);
     return saved;
   };
-  return <><button onClick={() => setView('practice')}>Open practice</button>
-    {view === 'vocabulary' ? <Vocabulary {...{ data, commit, speak, editId, setEditId }} busy={false} />
-      : <Practice {...{ data, commit, speak, mode, setMode, sessionVisible, setSessionVisible }} day="2026-12-11" busy={false} />}</>;
+  return <ConfirmProvider><button onClick={() => setView('practice')}>Open practice</button>
+    {view === 'vocabulary' ? <Vocabulary {...{ data, commit, speak, editId, setEditId, transfer, setTransfer }} busy={false} />
+      : <Practice {...{ data, commit, speak, mode, setMode, sessionVisible, setSessionVisible }} day="2026-12-11" busy={false} />}</ConfirmProvider>;
 }
 
 it('creates and edits vocabulary, starts a practice session, and persists feedback and rating', async () => {
   const user = userEvent.setup();
   const repo = await openRepository();
+  await repo.commit(() => initialData());
   render(<Workflow repo={repo} />);
   await user.type(screen.getByLabelText('Original spelling'), 'книга');
   await user.type(screen.getByLabelText('English meanings'), 'book');

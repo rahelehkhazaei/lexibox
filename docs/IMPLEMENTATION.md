@@ -11,7 +11,11 @@ The app creates a private SQLite database in WAL mode. Each record stores the Ty
 | 1 | `entries`, `collections`, `reviews`, `history`; each has a unique ID, payload and insertion sequence. Review keys are the entry ID and mode. The `meta` table stores settings and a revision counter. |
 | 2 | Adds `study`, keyed by local date and language, and a singleton `session` table. Migration copies any saved v1 session from `meta` and removes the old session key. |
 
-The JSON interchange version is independent of the database schema version. Vocabulary-only import validates records and stages changes before committing. Full restoration validates references and IDs before replacing local data. Vocabulary deletion preserves recorded attempts and removes associated future reviews. Manual false-rejection corrections append events and can teach the evaluator an alternate answer. A corrected event changes dashboard accuracy and leaves the original attempt and scheduling audit available.
+The JSON interchange version is independent of the database schema version. LexiBox exports backup schema 2 with derived learning statistics and restores schemas 1 and 2. Schema 1 entries receive blank notes when absent. Full replacement clears and rewrites record tables in one transaction after validation and confirmation. Merge keeps local preferences and the saved session, matches categories by language and name, matches vocabulary by identity or spelling, and deduplicates imported attempt IDs. If both snapshots cover the same study day and language, merge keeps the larger study duration.
+
+A one-time library migration removes fingerprint-matched, untouched starter entries with no attempt, review or active draft. Edited and studied starters and all user-created entries stay in the database with their learning history. Clean installs require no migration. Vocabulary deletion preserves recorded attempts and removes associated future reviews. Manual false-rejection corrections append events and can teach the evaluator an alternate answer.
+
+CSV and JSON imports validate individual records, preview duplicates, and write the resulting rows atomically. Duplicate updates preserve entry identifiers and learning history. The context mode uses supplied prompts first, then a bilingual cloze when an example contains the spelling, or a cue based on the imported meaning. New contexts add no unverified example sentences. A scoped JSON backup contains data associated with its entries. Daily study time is recorded by language and date and remains in all-word backups.
 
 ## Learning rules
 
@@ -28,4 +32,4 @@ The evaluator accepts normalized exact matches, configured synonyms and alternat
 
 ## Verification
 
-The local build passed ESLint, TypeScript, 27 frontend tests and six Android JVM tests. Mobile Chromium exercised dictionary lookup, vocabulary creation, practice feedback, pause and resume across a reload, dark theme and backup download. Android’s `apksigner` verified the debug APK signature. Real-device playback, notification delivery, and the Android keyboard are device acceptance checks.
+Automated tests cover all six practice modes, theme persistence and system changes, empty initialization, upgrade preservation, Cyrillic and UTF-8 handling, a 5,000-row import, duplicate policies, cancellation, CSV round trips, backup schema compatibility, learning history merges, and SQLite replacement rollback. Physical-device checks remain in [Device acceptance](DEVICE-ACCEPTANCE.md).

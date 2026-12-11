@@ -9,7 +9,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LexiStorage.class);
         registerPlugin(LexiVoice.class);
         registerPlugin(LexiReminders.class);
+        registerPlugin(LexiAppearance.class);
         SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
+        LexiAppearance.apply(this, LexiAppearance.preference(this), getResources().getConfiguration());
     }
 }

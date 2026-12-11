@@ -79,6 +79,7 @@ final class LexiDatabase extends SQLiteOpenHelper {
             if (revision != expected) throw new IllegalStateException("Data changed in another instance. Reopen LexiBox.");
             JSONObject tables = patch.getJSONObject("tables");
             for (String table : TABLES) {
+                if (patch.optBoolean("replace")) db.delete(table, null, null);
                 JSONObject change = tables.optJSONObject(table);
                 if (change == null) continue;
                 JSONArray removals = change.getJSONArray("remove");

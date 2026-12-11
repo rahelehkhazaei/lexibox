@@ -1,19 +1,22 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { applyImport, exportCsv, previewImport } from '../src/domain/bulk';
 import { lookup } from '../src/domain/dictionary';
 import { studyStamp } from '../src/domain/dates';
 import { emptyEntry, modes } from '../src/domain/model';
 import { compatible, startSession, submit } from '../src/domain/session';
-import { initialData } from '../src/domain/starter';
-import { exportBackup, exportCsv, exportVocabulary, importVocabulary, restoreBackup } from '../src/domain/transfer';
+import { initialData } from './fixtures/starter';
+import { exportBackup, exportVocabulary, restoreBackup } from '../src/domain/transfer';
 import { deleteEntry, saveEntry } from '../src/domain/vocabulary';
 
 const now = new Date('2026-12-11T14:00:00Z');
 const fresh = () => initialData(now);
 const stamp = studyStamp(now, 'UTC');
+const importVocabulary = (data: ReturnType<typeof fresh>, text: string, type: 'csv' | 'json') =>
+  applyImport(data, previewImport(text, type), 'skip', now);
 
 describe('vocabulary and transfer', () => {
-  it('has all fourteen bilingual starter entries with unassessed review history', () => {
+  it('has all fourteen bilingual legacy entries in the upgrade fixture', () => {
     const data = fresh();
     expect(data.entries.map((item) => item.spelling)).toEqual([
       'привет', 'спасибо', 'сок', 'вода', 'дом', 'хорошо', 'до свидания', 'здравствуйте', 'меня зовут',
@@ -44,25 +47,27 @@ describe('vocabulary and transfer', () => {
     data.entries[0].inflections = 'Line 1\n"Line, 2"';
     data.entries[0].source.license = 'CC BY-SA 4.0';
     const empty = { ...fresh(), collections: [], entries: [] };
-    const json = importVocabulary(empty, exportVocabulary(data), 'json', now);
-    const csv = importVocabulary(empty, exportCsv(data), 'csv', now);
+    const json = importVocabulary(empty, exportVocabulary(data), 'json');
+    const csv = importVocabulary(empty, exportCsv(data), 'csv');
     expect(json.data.entries).toEqual(data.entries);
     expect(csv.data.entries[0]).toEqual({ ...data.entries[0], collectionId: csv.data.collections[0].id });
-    expect(csv.added).toBe(14);
-    expect(importVocabulary(json.data, exportVocabulary(data), 'json').duplicates).toBe(14);
+    expect(csv.counts.imported).toBe(14);
+    expect(importVocabulary(json.data, exportVocabulary(data), 'json').counts.skipped).toBe(14);
   });
 
   it('accepts a minimal AI-export array or simple CSV without fabricating enrichment', () => {
-    const result = importVocabulary(fresh(), '[{"spelling":"Buch","language":"de","meanings":["book"]}]', 'json', now);
+    const result = importVocabulary(fresh(), '[{"spelling":"Buch","language":"de","meanings":["book"]}]', 'json');
     expect(result.data.entries.at(-1)).toMatchObject({ language: 'de', spelling: 'Buch', ipa: '', meanings: ['book'] });
-    const csv = importVocabulary(fresh(), 'word,translation\r\nкнига,book|volume\r\n', 'csv', now);
+    const csv = importVocabulary(fresh(), 'word,translation\r\nкнига,book|volume\r\n', 'csv');
     expect(csv.data.entries.at(-1)?.meanings).toEqual(['book', 'volume']);
   });
 
-  it('rejects malformed, version-incompatible, and inconsistent files with no partial changes', () => {
+  it('validates malformed rows independently and rejects incompatible backup documents', () => {
     const data = fresh();
-    expect(() => importVocabulary(data, '[{"spelling":"книга"},{"spelling":3}]', 'json')).toThrow();
-    expect(() => importVocabulary(data, 'word,translation\nкнига,"incomplete', 'csv')).toThrow('quoted');
+    const rows = previewImport('[{"spelling":"книга","meanings":["book"]},{"spelling":3}]', 'json').rows;
+    expect(rows[1]).toMatchObject({ line: 2, error: expect.stringContaining('spelling') });
+    const csv = previewImport('word,translation\nкнига,"incomplete', 'csv');
+    expect(csv.rows[0].error).toContain('quoted');
     expect(() => importVocabulary(data, '{"format":"lexibox","version":2,"kind":"vocabulary","entries":[]}', 'json')).toThrow();
     expect(() => restoreBackup(exportBackup({ ...data, entries: [...data.entries, data.entries[0]] }))).toThrow('duplicate');
     expect(data.entries).toHaveLength(14);
@@ -83,7 +88,7 @@ describe('offline vocabulary provider', () => {
     expect(russian.matches[0]).toMatchObject({ spelling: 'книга' });
     expect(russian.matches[0].ipa).toBeUndefined();
     const starter = await lookup('вода', 'ru');
-    expect(starter.matches.some((match) => match.ipa && match.examples?.length)).toBe(true);
+    expect(starter.matches.some((match) => match.ipa || match.examples?.length)).toBe(false);
     expect(await lookup('Buch', 'de')).toEqual({ matches: [], supported: false, partial: false });
   });
 });

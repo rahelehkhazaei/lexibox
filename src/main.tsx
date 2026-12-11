@@ -1,5 +1,5 @@
 import { BarChart3, BookOpenText, ChevronDown, House, Layers3, RotateCcw, Settings2, Zap } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { localDay, studyStamp } from './domain/dates';
 import type { Mode } from './domain/model';
@@ -7,6 +7,9 @@ import { candidates, startSession } from './domain/session';
 import { addStudyTime, allowance } from './domain/study';
 import { configureReminder, openRepository, speech } from './native';
 import type { Repository } from './native';
+import type { TransferView } from './ui/BulkTransfer';
+import { ConfirmProvider } from './ui/Confirmation';
+import { followTheme, paintTheme } from './ui/theme';
 import { Practice } from './ui/Practice';
 import { Progress } from './ui/Progress';
 import { Settings } from './ui/Settings';
@@ -31,6 +34,7 @@ function App({ repository }: { repository: Repository }) {
   const [data, setData] = useState(repository.get);
   const [page, setPage] = useState<Page>('today');
   const [mode, setMode] = useState<Mode>('production');
+  const [transfer, setTransfer] = useState<TransferView | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [sessionVisible, setSessionVisible] = useState(false);
   const [day, setDay] = useState(localDay);
@@ -65,12 +69,12 @@ function App({ repository }: { repository: Repository }) {
     }).then(setData, (error: unknown) => setNotice(message(error)));
   }, [repository]);
 
-  const commit = useCallback(async (change: Change) => {
+  const commit = useCallback(async (change: Change, replace?: boolean) => {
     setWrites((count) => count + 1);
     setNotice('');
     try {
       await flushStudy();
-      const saved = await repository.commit(change);
+      const saved = await repository.commit(change, replace);
       setData(saved);
       return saved;
     } catch (error) {
@@ -117,17 +121,7 @@ function App({ repository }: { repository: Repository }) {
     };
   }, [flushStudy, inPractice]);
 
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const update = () => {
-      const dark = data.settings.theme === 'dark' || (data.settings.theme === 'system' && media.matches);
-      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#151420' : '#f7f6fb');
-    };
-    update();
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, [data.settings.theme]);
+  useLayoutEffect(() => followTheme(data.settings.theme, setNotice), [data.settings.theme]);
 
   useEffect(() => {
     const reminder = repository.get().settings.reminder;
@@ -141,6 +135,11 @@ function App({ repository }: { repository: Repository }) {
       setNotice('');
       window.scrollTo(0, 0);
     }
+  };
+  const openTransfer = (view: TransferView) => {
+    setEditId(null);
+    setTransfer(view);
+    navigate('vocabulary');
   };
   const speak: Speak = (language, text, slow) => {
     setNotice('');
@@ -163,6 +162,7 @@ function App({ repository }: { repository: Repository }) {
   const changeLanguage = (language: string) => {
     void commit((current) => ({ ...current, settings: { ...current.settings, language } }));
     setEditId(null);
+    setTransfer(null);
   };
   const navHidden = page === 'practice' && sessionVisible && data.session?.status !== 'complete';
   const language = data.settings.languages.find((item) => item.code === data.settings.language);
@@ -179,22 +179,23 @@ function App({ repository }: { repository: Repository }) {
     <main className="main-content" id="main">
       {notice && <div className="inline-notice sticky-notice" role="alert">{notice}<button className="text-button" onClick={() => setNotice('')}>Dismiss</button></div>}
       {page === 'today' && <Today {...{ data, day, mode }} onMode={setMode} begin={() => void begin()} resume={() => void resume()}
-        openPractice={() => navigate('practice')} openVocabulary={() => { setEditId('new'); navigate('vocabulary'); }} openProgress={() => navigate('progress')} />}
+        openPractice={() => navigate('practice')} openVocabulary={() => { setTransfer(null); setEditId('new'); navigate('vocabulary'); }} openTransfer={openTransfer} openProgress={() => navigate('progress')} />}
       {page === 'practice' && <Practice {...{ data, day, mode, setMode, commit, speak, sessionVisible, setSessionVisible }} busy={writes > 0} />}
-      {page === 'vocabulary' && <Vocabulary {...{ data, commit, speak, editId, setEditId }} busy={writes > 0} />}
+      {page === 'vocabulary' && <Vocabulary {...{ data, commit, speak, editId, setEditId, transfer, setTransfer }} busy={writes > 0} />}
       {page === 'progress' && <Progress {...{ data, day, mode }} onMode={setMode} />}
-      {page === 'settings' && <Settings data={data} commit={commit} speak={speak} />}
+      {page === 'settings' && <Settings data={data} commit={commit} speak={speak} openTransfer={openTransfer} />}
     </main>
     {!navHidden && <nav className="bottom-nav" aria-label="Main navigation"><div className="nav-inner">
-      {pages.map(({ id, label, icon: Icon }) => <button key={id} onClick={() => { if (id === 'vocabulary' && page !== id) setEditId(null); navigate(id); }}
+      {pages.map(({ id, label, icon: Icon }) => <button key={id} onClick={() => { if (id === 'vocabulary') { setEditId(null); setTransfer(null); } navigate(id); }}
         aria-current={page === id ? 'page' : undefined}><span><Icon size={21} /></span>{label}</button>)}
     </div></nav>}
   </div>;
 }
 
+paintTheme(window.matchMedia('(prefers-color-scheme: dark)').matches);
 const root = createRoot(document.getElementById('root')!);
 root.render(<div className="boot"><span className="brand-icon"><Layers3 /></span><p role="status">Opening LexiBox…</p></div>);
-void openRepository().then((repository) => root.render(<App repository={repository} />), (error: unknown) => root.render(
+void openRepository().then((repository) => root.render(<ConfirmProvider><App repository={repository} /></ConfirmProvider>), (error: unknown) => root.render(
   <div className="boot"><span className="brand-icon"><Layers3 /></span><h1>LexiBox couldn’t open</h1>
     <p role="alert">{message(error)}</p><button className="button primary" onClick={() => location.reload()}><RotateCcw size={17} /> Try again</button></div>,
 ));
