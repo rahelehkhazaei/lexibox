@@ -225,6 +225,7 @@ details > p { margin: 4px 0 10px; }
 .vocab-open:hover { color: var(--brand-ink); }
 .vocab-name { min-width: 0; display: grid; gap: 3px; flex: 1; overflow-wrap: anywhere; }
 .vocab-name small, .vocab-chevron { color: var(--muted); }
+.vocab-name .vocab-phonetics { color: var(--brand-ink); }
 .vocab-chevron { margin-left: auto; }
 .editor-top { margin-top: -7px; margin-bottom: -10px; }
 .entry-form { display: grid; gap: 13px; }

@@ -7,6 +7,7 @@ import { studyStamp } from '../domain/dates';
 import { matchBox } from '../domain/library';
 import type { BoxFilter, BoxMode } from '../domain/library';
 import { emptyEntry } from '../domain/model';
+import { phoneticsFor } from '../domain/phonetics';
 import type { Data, Entry } from '../domain/model';
 import { deleteEntries, deleteEntry, saveEntry } from '../domain/vocabulary';
 import { BoxOptions, Transfer } from './BulkTransfer';
@@ -128,19 +129,24 @@ export function Vocabulary({ data, commit, speak, editId, setEditId, busy, trans
       </div>
     </div>}
     {entries.length ? <div className="panel vocab-list">
-      {entries.slice(0, visible).map((entry) => <div className="vocab-row" key={entry.id}>
-        {selecting && <label className="checkbox vocab-check"><input aria-label={`Select ${entry.spelling}`} type="checkbox" checked={live.has(entry.id)} onChange={() => setSelected((previous) => {
-          const updated = new Set(previous);
-          if (updated.has(entry.id)) updated.delete(entry.id); else updated.add(entry.id);
-          return updated;
-        })} /></label>}
-        <button className="vocab-open" onClick={() => setEditId(entry.id)}>
-          {!selecting && <span className="tile-icon"><BookOpenText size={18} /></span>}
-          <span className="vocab-name"><strong lang={entry.language}>{entry.stressed || entry.spelling}</strong><small>{entry.meanings.join(' · ') || 'Meaning unavailable'}</small></span>
-          <ChevronRight className="vocab-chevron" size={18} />
-        </button>
-        <AudioButton aria-label={`Pronounce ${entry.spelling}`} onClick={() => speak(entry.language, entry.spelling)} />
-      </div>)}
+      {entries.slice(0, visible).map((entry) => {
+        const phonetics = phoneticsFor(entry);
+        return <div className="vocab-row" key={entry.id}>
+          {selecting && <label className="checkbox vocab-check"><input aria-label={`Select ${entry.spelling}`} type="checkbox" checked={live.has(entry.id)} onChange={() => setSelected((previous) => {
+            const updated = new Set(previous);
+            if (updated.has(entry.id)) updated.delete(entry.id); else updated.add(entry.id);
+            return updated;
+          })} /></label>}
+          <button className="vocab-open" onClick={() => setEditId(entry.id)}>
+            {!selecting && <span className="tile-icon"><BookOpenText size={18} /></span>}
+            <span className="vocab-name"><strong lang={entry.language}>{entry.stressed || entry.spelling}</strong><small>{entry.meanings.join(' · ') || 'Meaning unavailable'}</small>
+              {phonetics && <small className="vocab-phonetics">{phonetics.approximate ? 'Approx. ' : 'Phonetics '}{phonetics.text}</small>}
+            </span>
+            <ChevronRight className="vocab-chevron" size={18} />
+          </button>
+          <AudioButton aria-label={`Pronounce ${entry.spelling}`} onClick={() => speak(entry.language, entry.spelling)} />
+        </div>;
+      })}
       {visible < entries.length && <button className="text-button more-entries" onClick={() => setVisible(visible + 50)}>Show more words</button>}
     </div> : <Empty title="No matching entries"><p>Try a different search or change your filters.</p>
       <button className="button secondary" onClick={() => { setQuery(''); setCategory(''); setTag(''); setBox(''); }}>Clear filters</button>
@@ -158,7 +164,7 @@ export function LibraryEmptyActions({ add, open }: { add: () => void; open: (vie
 
 const listNames = ['meanings', 'synonyms', 'alternatives', 'englishAlternatives', 'tags'] as const;
 const fieldNames = [
-  ['stressed', 'Stress-marked spelling'], ['phonetic', 'Beginner phonetics'], ['ipa', 'IPA'], ['partOfSpeech', 'Part of speech'],
+  ['stressed', 'Stress-marked spelling'], ['partOfSpeech', 'Part of speech'],
   ['gender', 'Gender'], ['aspect', 'Verb aspect'], ['partner', 'Aspectual partner'],
 ] as const;
 const listLabels = { meanings: 'English meanings', synonyms: 'Accepted English synonyms', alternatives: 'Accepted target-language alternatives', englishAlternatives: 'Accepted alternative English wording', tags: 'Tags' };
@@ -179,6 +185,7 @@ function Editor({ data, entry, defaultCollection, close, commit, speak, busy }: 
   const confirm = useConfirmation();
   const [draft, setDraft] = useState(() => entry ?? emptyEntry(data.settings.language, defaultCollection));
   const [lines, setLines] = useState(() => asLines(draft));
+  const guide = phoneticsFor(draft);
   const [query, setQuery] = useState('');
   const [matches, setMatches] = useState<Enrichment[]>([]);
   const [status, setStatus] = useState('');
@@ -258,6 +265,12 @@ function Editor({ data, entry, defaultCollection, close, commit, speak, busy }: 
           <option value="">Uncollected</option>{collections.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>
       <label className="field">Original spelling<input lang={draft.language} value={draft.spelling} maxLength={1000} required placeholder="Enter a word or phrase" onChange={(event) => setText('spelling', event.target.value)} /></label>
       <label className="field">English meanings<input value={lines.meanings} maxLength={3000} placeholder="Separate meanings with |" onChange={(event) => setLines({ ...lines, meanings: event.target.value })} /></label>
+      <div className="fields-grid">
+        <label className="field">Phonetics<input value={draft.phonetic} maxLength={1000} placeholder={guide?.approximate ? guide.text : 'Optional pronunciation guide'}
+          aria-describedby={guide?.approximate ? 'phonetics-guide' : undefined} onChange={(event) => setText('phonetic', event.target.value)} /></label>
+        <label className="field">IPA<input value={draft.ipa} maxLength={1000} placeholder="Optional IPA" onChange={(event) => setText('ipa', event.target.value)} /></label>
+      </div>
+      {guide?.approximate && <p className="muted small" id="phonetics-guide">Automatic guide: <strong>{guide.text}</strong>. Capitals mark known stress.</p>}
       {!!draft.spelling.trim() && <div className="action-row"><AudioButton onClick={() => speak(draft.language, draft.spelling)}>Pronounce</AudioButton></div>}
       <details className="editor-details"><summary>Linguistic details</summary>
         <p className="muted small">Blank fields are unavailable. Fill in any details you can verify.</p>

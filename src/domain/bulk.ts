@@ -19,6 +19,8 @@ const aliases: Record<string, string> = {
   example: 'exampleRussian', example_russian: 'exampleRussian', russian_example_sentence: 'exampleRussian',
   example_english: 'exampleEnglish', example_translation: 'exampleEnglish', english_example_translation: 'exampleEnglish',
   stress: 'stressed', stress_marked_spelling: 'stressed', transcription: 'phonetic', phonetic_transcription: 'phonetic',
+  phonetics: 'phonetic', phonetic_spelling: 'phonetic', beginner_phonetics: 'phonetic',
+  pronunciation: 'phonetic', pronunciation_guide: 'phonetic',
   part_of_speech: 'partOfSpeech', grammatical_information: 'grammar', accepted_answers: 'englishAlternatives',
   alternative_accepted_answers: 'englishAlternatives',
 };
@@ -264,7 +266,7 @@ export function importTemplate(format: 'csv' | 'json'): string {
   if (format === 'csv') return '\uFEFF' + csvColumns.slice(0, -4).join(',') + '\r\n';
   return JSON.stringify([{
     spelling: 'книга', meanings: ['book'], language: 'ru', stressed: 'кни́га',
-    englishAlternatives: [], alternatives: [], synonyms: [], phonetic: '', ipa: '', partOfSpeech: 'noun',
+    englishAlternatives: [], alternatives: [], synonyms: [], phonetic: 'KNEE-guh', ipa: '[ˈknʲiɡə]', partOfSpeech: 'noun',
     gender: 'feminine', grammar: '', inflections: '', aspect: '', partner: '',
     examples: [{ text: 'Я читаю книгу.', translation: 'I’m reading a book.' }],
     contexts: [{ prompt: 'Complete “I’m reading a book” · Я читаю ___.', answers: ['книгу'] }],

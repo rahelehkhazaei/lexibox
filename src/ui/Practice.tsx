@@ -5,6 +5,7 @@ import { modes } from '../domain/model';
 import type { Data, Grade, Mode, Scope, SessionConfig } from '../domain/model';
 import { candidates, closeSession, contextPosition, correctRejection, currentEntry, expected, next, promptFor, startSession, submit } from '../domain/session';
 import { allowance } from '../domain/study';
+import { phoneticsFor } from '../domain/phonetics';
 import { isAndroid } from '../native';
 import { useConfirmation } from './Confirmation';
 import { AudioButton, BoxStrip, Empty, SectionHeader, modeDescriptions, modeIcons, modeName } from './shared';
@@ -147,6 +148,7 @@ function PracticeSession({ data, commit, speak, day, busy, limit, goBack }: {
     </Empty>
   </>;
 
+  const phonetics = attempt ? phoneticsFor(question) : undefined;
   const contextIndex = contextPosition(data, question);
   const prompt = promptFor(question, config.mode, name, contextIndex);
   const due = candidates(data, { ...config, scope: 'due' }, day).length;
@@ -201,7 +203,8 @@ function PracticeSession({ data, commit, speak, day, busy, limit, goBack }: {
       {question.stressed && question.stressed !== question.spelling && <p className="muted" lang={question.language}>{question.spelling}</p>}
       {config.mode === 'context' && <p><strong>Expected here</strong> <span lang={question.language}>{expected(question, config.mode, contextIndex).join(' · ')}</span></p>}
       {question.meanings.length > 0 && <p className="meaning">{question.meanings.join(' · ')}</p>}
-      {(question.phonetic || question.ipa) && <p className="muted">{[question.phonetic, question.ipa].filter(Boolean).join(' · ')}</p>}
+      {phonetics && <p className="muted"><strong>{phonetics.approximate ? 'Approximate phonetics' : 'Phonetics'}</strong> {phonetics.text}</p>}
+      {question.ipa && <p className="muted"><strong>IPA</strong> {question.ipa}</p>}
       {[question.partOfSpeech, question.gender, question.grammar, question.aspect, question.partner].some(Boolean) &&
         <p>{[question.partOfSpeech, question.gender, question.grammar, question.aspect, question.partner && `Aspectual partner: ${question.partner}`].filter(Boolean).join(' · ')}</p>}
       {question.inflections && <details><summary>Inflections</summary><p className="preline">{question.inflections}</p></details>}

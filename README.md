@@ -42,6 +42,7 @@ Choose **Light**, **Dark**, or **System default** in **Settings → Appearance**
 - New entries remain unassessed until reviewed. A miss can be retried after intervening questions. A one-entry session needs a later session to supply an independent retry.
 - The initial study allowance is eight minutes per language within a 45-minute overall daily limit. LexiBox counts foreground practice time and stops counting after 60 seconds without interaction.
 - In **Settings → Pronunciation**, check the selected language’s voice. In Android **Text-to-speech output**, choose an engine and download that language’s offline voice data. Voice installation is managed by Android. LexiBox uses synthetic speech and prefers installed offline voices for the selected language.
+- Russian entries show an offline Latin-letter pronunciation guide in the library and after answering. Capitals mark known stress, and the guide leaves unknown stress unmarked. You can enter your own phonetics or IPA in the editor or import them with your vocabulary. Your supplied transcription is used when available.
 - Android asks for notification permission only when enabling reminders. Reminders use inexact local-time alarms and may be delayed by battery management.
 
 ## Import, export and backups

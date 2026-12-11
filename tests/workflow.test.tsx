@@ -36,7 +36,11 @@ function Workflow({ repo }: { repo: Repository }) {
 it('creates and edits vocabulary, starts a practice session, and persists feedback and rating', async () => {
   const user = userEvent.setup();
   const repo = await openRepository();
-  await repo.commit(() => initialData());
+  await repo.commit(() => {
+    const data = initialData();
+    data.entries[0] = { ...data.entries[0], phonetic: '' };
+    return data;
+  });
   render(<Workflow repo={repo} />);
   await user.type(screen.getByLabelText('Original spelling'), 'книга');
   await user.type(screen.getByLabelText('English meanings'), 'book');
@@ -49,10 +53,12 @@ it('creates and edits vocabulary, starts a practice session, and persists feedba
   await user.click(screen.getByRole('button', { name: 'Open practice' }));
   await user.click(screen.getByRole('button', { name: 'Start practice' }));
   const input = await screen.findByRole('textbox', { name: 'Your answer' });
+  expect(screen.queryByText(/pree-VYEHT/)).toBeNull();
   fireEvent.change(input, { target: { value: 'hello!' } });
   await user.click(screen.getByRole('button', { name: 'Check answer' }));
   const feedback = await screen.findByRole('region', { name: 'Answer feedback' });
   expect(within(feedback).getByText('Correct recall')).toBeTruthy();
+  expect(within(feedback).getByText(/pree-VYEHT/)).toBeTruthy();
   await user.click(within(feedback).getByRole('button', { name: 'Easy' }));
   await user.click(within(feedback).getByRole('button', { name: 'Next' }));
   await screen.findByRole('heading', { name: 'спасибо' });
