@@ -1,0 +1,6 @@
+<resources>
+    <color name="colorPrimary">#6941D3</color>
+    <color name="colorPrimaryDark">#442583</color>
+    <color name="colorAccent">#6941D3</color>
+    <color name="lexibox_window">#F7F6FB</color>
+</resources>

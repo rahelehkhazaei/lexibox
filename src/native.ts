@@ -1,0 +1,112 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import type { Data } from './domain/model';
+import { reviewKey } from './domain/model';
+import { initialData } from './domain/starter';
+import { readData } from './domain/transfer';
+
+type Table = 'entries' | 'collections' | 'reviews' | 'history' | 'study';
+type Row = { id: string; value: Data[Table][number] };
+type Change = { put: Row[]; remove: string[] };
+type Patch = { tables: Partial<Record<Table, Change>>; settings?: Data['settings']; session?: Data['session'] };
+
+interface StoragePlugin {
+  read(): Promise<{ revision: number; data?: Data }>;
+  write(options: { revision: number; patch: Patch }): Promise<{ revision: number }>;
+  exportDocument(options: { name: string; content: string; mime: string }): Promise<{ saved: boolean }>;
+}
+interface VoicePlugin {
+  status(options: { language: string }): Promise<{ availability: 'offline' | 'network' | 'missing' }>;
+  speak(options: { language: string; text: string; rate: number }): Promise<void>;
+  stop(): Promise<void>;
+  install(): Promise<void>;
+}
+interface ReminderPlugin {
+  configure(options: { enabled: boolean; hour: number; minute: number; requestPermission: boolean }): Promise<{ enabled: boolean }>;
+}
+
+const storage = registerPlugin<StoragePlugin>('LexiStorage');
+const voice = registerPlugin<VoicePlugin>('LexiVoice');
+const reminders = registerPlugin<ReminderPlugin>('LexiReminders');
+export const isAndroid = Capacitor.getPlatform() === 'android';
+
+function changed(previous: Data | undefined, next: Data): Patch {
+  const patch: Patch = { tables: {} };
+  const names: Table[] = ['entries', 'collections', 'reviews', 'history', 'study'];
+  for (const name of names) {
+    const rows = (items: Data[Table]) => items.map((value) => ({
+      id: 'box' in value ? reviewKey(value.entryId, value.mode) : value.id, value,
+    }));
+    const old = new Map(rows(previous?.[name] ?? []).map((row) => [row.id, row.value]));
+    const all = rows(next[name]);
+    const currentIds = new Set(all.map(({ id }) => id));
+    const put = all.filter(({ id, value }) => {
+      const prior = old.get(id);
+      return value !== prior && JSON.stringify(value) !== JSON.stringify(prior);
+    });
+    const remove = [...old.keys()].filter((id) => !currentIds.has(id));
+    if (put.length || remove.length) patch.tables[name] = { put, remove };
+  }
+  if (previous?.settings !== next.settings) patch.settings = next.settings;
+  if (previous?.session !== next.session) patch.session = next.session;
+  return patch;
+}
+
+const browserKey = 'lexibox-data-v1';
+
+export interface Repository {
+  get(): Data;
+  commit(change: (data: Data) => Data): Promise<Data>;
+}
+
+export async function openRepository(): Promise<Repository> {
+  const raw = isAndroid ? await storage.read() : { revision: 0, data: JSON.parse(localStorage.getItem(browserKey) ?? 'null') as unknown };
+  let revision = raw.revision;
+  let current = raw.data ? readData(raw.data) : initialData();
+  const persist = async (before: Data | undefined, after: Data) => {
+    if (isAndroid) ({ revision } = await storage.write({ revision, patch: changed(before, after) }));
+    else localStorage.setItem(browserKey, JSON.stringify(after));
+  };
+  if (!raw.data) await persist(undefined, current);
+  let pending: Promise<unknown> = Promise.resolve();
+  return {
+    get: () => current,
+    commit(change) {
+      const operation = pending.then(async () => {
+        const after = change(current);
+        if (after !== current) {
+          await persist(current, after);
+          current = after;
+        }
+        return current;
+      });
+      pending = operation.catch(() => undefined);
+      return operation;
+    },
+  };
+}
+
+export async function saveFile(name: string, content: string, mime: string): Promise<boolean> {
+  if (isAndroid) return (await storage.exportDocument({ name, content, mime })).saved;
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
+
+export const speech = {
+  status: (language: string) => isAndroid ? voice.status({ language }) : Promise.resolve({ availability: 'missing' as const }),
+  speak: (language: string, text: string, rate: number) => isAndroid
+    ? voice.speak({ language, text: text.replace(/[\u0300\u0301]/gu, ''), rate })
+    : Promise.reject(new Error('Pronunciation is available in the Android app.')),
+  stop: () => isAndroid ? voice.stop() : Promise.resolve(),
+  install: () => isAndroid ? voice.install() : Promise.reject(new Error('Install voices in Android’s text-to-speech settings.')),
+};
+
+export async function configureReminder(reminder: Data['settings']['reminder'], requestPermission = false): Promise<boolean> {
+  if (!isAndroid) return false;
+  const [hour, minute] = reminder.time.split(':').map(Number);
+  return (await reminders.configure({ enabled: reminder.enabled, hour, minute, requestPermission })).enabled;
+}
