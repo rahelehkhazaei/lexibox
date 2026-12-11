@@ -1,12 +1,8 @@
-import { ArrowDownUp, BookOpen, Brain, Ear, Keyboard, Layers, MessagesSquare, Volume2 } from 'lucide-react';
+import { Brain, Volume2 } from 'lucide-react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { isAndroid } from '../native';
 import type { Data, Mode } from '../domain/model';
 import { modes } from '../domain/model';
-
-export const modeIcons = {
-  production: ArrowDownUp, recognition: BookOpen, spelling: Keyboard, listening: Ear, context: MessagesSquare, flashcard: Layers,
-};
 
 export function modeName(mode: Mode, language: string) {
   return {

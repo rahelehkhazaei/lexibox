@@ -57,12 +57,28 @@ export function Settings({ data, commit, speak, openTransfer }: { data: Data; co
     <SectionHeader title="Settings" />
     {message && <p className="inline-notice sticky-notice" role="status">{message}</p>}
     <section className="panel panel-pad settings-panel">
-      <div className="settings-title"><span className="tile-icon"><Palette size={21} /></span><div><h2>Appearance</h2><p>Choose your display theme.</p></div></div>
+      <div className="settings-title"><span className="tile-icon"><Palette size={21} /></span><h2>Appearance</h2></div>
       <div className="chips">{([['light', 'Light'], ['dark', 'Dark'], ['system', 'System default']] as const).map(([theme, title]) =>
         <button key={theme} className="chip capitalize" aria-pressed={settings.theme === theme} onClick={() => void update({ theme })}>{title}</button>)}</div>
     </section>
     <section className="panel panel-pad settings-panel">
-      <div className="settings-title"><span className="tile-icon mint"><Globe2 size={21} /></span><div><h2>Study preferences</h2><p>Choose a language and your daily study time.</p></div></div>
+      <div className="settings-title"><span className="tile-icon"><Volume2 size={21} /></span><div><h2>Pronunciation</h2><p>{isAndroid ? voice || 'Checking Android voices…' : 'Android text-to-speech is available in the APK.'}</p></div></div>
+      <div className="action-row">
+        <AudioButton disabled={!isAndroid || !data.entries.some((entry) => entry.language === language)} onClick={() => {
+          const example = data.entries.find((entry) => entry.language === language);
+          if (example) speak(language, example.spelling);
+        }}>Test voice</AudioButton>
+        <button className="button secondary" disabled={!isAndroid} onClick={() => void speech.install().catch((error: Error) => setVoice(error.message))}>Install Android voices</button>
+      </div>
+      <details className="word-extra"><summary>Voice options</summary>
+        <label className="field range-field">Speech rate <output>{settings.rate.toFixed(2)}×</output>
+          <input aria-label="Speech rate" type="range" min="0.5" max="1.5" step="0.05" value={settings.rate} onChange={(event) => void update({ rate: Number(event.target.value) })} /></label>
+        <label className="checkbox"><input type="checkbox" checked={settings.autoplay} onChange={(event) => void update({ autoplay: event.target.checked })} /> Pronounce automatically after answering</label>
+      <p className="muted small">LexiBox uses synthetic speech. In Android Settings, search for Text-to-speech output, choose your engine and install voice data for {name}.</p>
+      </details>
+    </section>
+    <details className="panel panel-pad settings-disclosure">
+      <summary><Globe2 size={19} /> Study preferences</summary>
       <div className="fields-grid"><label className="field">Study language<LanguageSelect data={data} onChange={(value) => void update({ language: value })} /></label>
         <Minutes value={settings.allowances[language] ?? 8} label={`${name} allowance (minutes)`} onChange={(value) => void commit((current) => ({
           ...current, settings: { ...current.settings, allowances: { ...current.settings.allowances, [language]: value } },
@@ -87,37 +103,23 @@ export function Settings({ data, commit, speak, openTransfer }: { data: Data; co
           <label className="field">Language tag<input name="code" required maxLength={35} placeholder="fr" /></label>
           <button className="button secondary">Add language</button></form>
       </details>
-    </section>
-    <section className="panel panel-pad settings-panel">
-      <div className="settings-title"><span className="tile-icon"><Volume2 size={21} /></span><div><h2>Pronunciation</h2><p>{isAndroid ? voice || 'Checking Android voices…' : 'Android text-to-speech is available in the APK.'}</p></div></div>
-      <label className="field range-field">Speech rate <output>{settings.rate.toFixed(2)}×</output>
-        <input aria-label="Speech rate" type="range" min="0.5" max="1.5" step="0.05" value={settings.rate} onChange={(event) => void update({ rate: Number(event.target.value) })} /></label>
-      <label className="checkbox"><input type="checkbox" checked={settings.autoplay} onChange={(event) => void update({ autoplay: event.target.checked })} /> Pronounce automatically after answering</label>
-      <div className="action-row">
-        <AudioButton disabled={!isAndroid || !data.entries.some((entry) => entry.language === language)} onClick={() => {
-          const example = data.entries.find((entry) => entry.language === language);
-          if (example) speak(language, example.spelling);
-        }}>Test voice</AudioButton>
-        <button className="button secondary" disabled={!isAndroid} onClick={() => void speech.install().catch((error: Error) => setVoice(error.message))}>Install Android voices</button>
-      </div>
-      <p className="muted small">LexiBox uses synthetic speech. In Android Settings, search for Text-to-speech output, choose your engine and install voice data for {name}.</p>
-    </section>
-    <section className="panel panel-pad settings-panel">
-      <div className="settings-title"><span className="tile-icon mint"><Bell size={21} /></span><div><h2>Daily reminder</h2><p>Android may delay delivery to save battery.</p></div></div>
+    </details>
+    <details className="panel panel-pad settings-disclosure">
+      <summary><Bell size={19} /> Daily reminder</summary>
       <label className="checkbox"><input type="checkbox" disabled={!isAndroid || reminderBusy} checked={settings.reminder.enabled}
         onChange={(event) => void reminder({ ...settings.reminder, enabled: event.target.checked }, true)} /> Remind me to review</label>
       <label className="field time-field">Time<input type="time" value={settings.reminder.time} disabled={!isAndroid || reminderBusy}
         onChange={(event) => { if (event.target.value) void reminder({ ...settings.reminder, time: event.target.value }); }} /></label>
-    </section>
-    <section className="panel panel-pad settings-panel">
-      <div className="settings-title"><span className="tile-icon"><Shield size={21} /></span><div><h2>Data and backups</h2><p>Export your vocabulary or save your full study history.</p></div></div>
+    </details>
+    <details className="panel panel-pad settings-disclosure">
+      <summary><Shield size={19} /> Data and backups</summary>
       <div className="action-row">
         <button className="button secondary" onClick={() => openTransfer({ kind: 'import' })}><FileUp size={17} /> Import Words</button>
         <button className="button secondary" onClick={() => openTransfer({ kind: 'export' })}><Download size={17} /> Export vocabulary or backup</button>
         <button className="button secondary" onClick={() => openTransfer({ kind: 'restore' })}><FileUp size={17} /> Restore backup</button>
         <button className="button secondary" onClick={() => openTransfer({ kind: 'template' })}><Download size={17} /> Download Import Template</button>
       </div>
-      <p className="muted small">OpenRussian and contributors provide the adapted offline Russian dictionary under CC BY-SA 4.0.</p>
-    </section>
+      <p className="muted small">Dictionary by OpenRussian and contributors (CC BY-SA 4.0). Community examples by Tatoeba authors (CC BY 2.0 FR).</p>
+    </details>
   </>;
 }

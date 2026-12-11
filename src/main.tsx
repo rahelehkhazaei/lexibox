@@ -141,6 +141,11 @@ function App({ repository }: { repository: Repository }) {
     setTransfer(view);
     navigate('vocabulary');
   };
+  const addWord = () => {
+    setTransfer(null);
+    setEditId('new');
+    navigate('vocabulary');
+  };
   const speak: Speak = (language, text, slow) => {
     setNotice('');
     void speech.speak(language, text, data.settings.rate * (slow ? 0.65 : 1)).catch((error: unknown) => setNotice(message(error)));
@@ -178,9 +183,9 @@ function App({ repository }: { repository: Repository }) {
     </div></header>
     <main className="main-content" id="main">
       {notice && <div className="inline-notice sticky-notice" role="alert">{notice}<button className="text-button" onClick={() => setNotice('')}>Dismiss</button></div>}
-      {page === 'today' && <Today {...{ data, day, mode }} onMode={setMode} begin={() => void begin()} resume={() => void resume()}
-        openPractice={() => navigate('practice')} openVocabulary={() => { setTransfer(null); setEditId('new'); navigate('vocabulary'); }} openTransfer={openTransfer} openProgress={() => navigate('progress')} />}
-      {page === 'practice' && <Practice {...{ data, day, mode, setMode, commit, speak, sessionVisible, setSessionVisible }} busy={writes > 0} />}
+      {page === 'today' && <Today {...{ data, day, mode }} begin={() => void begin()} resume={() => void resume()}
+        openPractice={() => navigate('practice')} openVocabulary={addWord} openTransfer={openTransfer} />}
+      {page === 'practice' && <Practice {...{ data, day, mode, setMode, commit, speak, sessionVisible, setSessionVisible, addWord }} busy={writes > 0} />}
       {page === 'vocabulary' && <Vocabulary {...{ data, commit, speak, editId, setEditId, transfer, setTransfer }} busy={writes > 0} />}
       {page === 'progress' && <Progress {...{ data, day, mode }} onMode={setMode} />}
       {page === 'settings' && <Settings data={data} commit={commit} speak={speak} openTransfer={openTransfer} />}

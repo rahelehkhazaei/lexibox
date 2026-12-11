@@ -36,6 +36,10 @@ The Android workflow runs for pull requests and pushes against `main` or `master
 
 Choose **Light**, **Dark**, or **System default** in **Settings → Appearance**. Changes apply immediately and persist on the device. System default follows Android’s theme. Android’s picker and share sheet are system screens and follow Android’s settings.
 
+## Example sentences
+
+Tap a word in **Vocabulary** to see its meaning, pronunciation, and example. Practice also shows an available example after you answer. For many Russian spellings, LexiBox supplies a short bilingual example without a connection. Add a personal example through **Edit word → Examples and context practice**. Personal examples and imported examples take priority and remain in backups. Community examples appear with their sources and are supplied by the app.
+
 ## Practice and pronunciation
 
 - The six modes each maintain their own schedule. Due independent recall with Good or Easy moves up one box. Hard shortens a due review’s interval while retaining its box. Again and misses reset to Box 1. Early correct practice, retries, reveals and slow listening prompts don’t advance a box.
