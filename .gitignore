@@ -155,3 +155,9 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Android release credentials and build artifacts
+*.jks
+*.keystore
+*.p12
+/apk-output/
