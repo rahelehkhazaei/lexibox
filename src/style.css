@@ -258,6 +258,7 @@ details > p { margin: 4px 0 10px; }
 .preview-list li > span { flex: 0 0 auto; max-width: 40%; text-align: right; }
 .preview-list .preview-error { color: var(--danger); }
 .library-empty-actions { justify-content: center; }
+.saved-find { flex-shrink: 0; white-space: nowrap; }
 .library-filter-button { position: relative; display: inline-flex; gap: 5px; width: auto; flex: 0 0 auto; padding: 0 8px; }
 .library-filter-label { font-size: .79rem; }
 .library-filter-count {

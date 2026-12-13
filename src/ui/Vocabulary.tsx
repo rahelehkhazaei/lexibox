@@ -79,7 +79,7 @@ export function Vocabulary({ data, commit, speak, editId, setEditId, busy, trans
     }} />;
   }
   if (!vocab.length) return <>
-    <SectionHeader title="Saved words" description="0 saved" />
+    <SectionHeader title="Saved" description="0 words" />
     <Empty title="Your vocabulary is empty">
       <p>Add your first word or bring in a list you already use.</p>
       {findWord && <button className="button primary saved-discovery" onClick={findWord}>Search dictionary</button>}
@@ -89,12 +89,12 @@ export function Vocabulary({ data, commit, speak, editId, setEditId, busy, trans
   </>;
 
   return <>
-    <SectionHeader title="Saved words" description={entries.length === vocab.length ? `${vocab.length} saved` : `${entries.length} of ${vocab.length} saved`}>
-      <button className="button primary" onClick={findWord ?? (() => setEditId('new'))}><Plus size={19} /> {findWord ? 'Find words' : 'Add Word'}</button>
+    <SectionHeader title="Saved" description={entries.length === vocab.length ? `${vocab.length} ${vocab.length === 1 ? 'word' : 'words'}` : `${entries.length} of ${vocab.length} words`}>
+      <button className="button primary saved-find" onClick={findWord ?? (() => setEditId('new'))}><Plus size={19} /> {findWord ? 'Find words' : 'Add Word'}</button>
     </SectionHeader>
     <div className="vocab-controls">
       <label className="search-field"><Search size={20} /><input value={query} onChange={(event) => { setQuery(event.target.value); setVisible(50); }}
-        aria-label="Search vocabulary" placeholder="Search saved words" /></label>
+        aria-label="Search vocabulary" placeholder="Search words" /></label>
       <button className="icon-button library-filter-button" aria-label={filters ? `Filters, ${filters} active` : 'Filters'}
         aria-haspopup="dialog" aria-expanded={panel === 'filters'} onClick={() => setPanel('filters')}>
         <ListFilter size={18} /><span className="library-filter-label">Filters</span>{filters > 0 && <span className="library-filter-count" aria-hidden="true">{filters}</span>}
