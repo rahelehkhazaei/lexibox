@@ -1,6 +1,6 @@
 # LexiBox
 
-LexiBox is an offline-first Android vocabulary trainer with a bundled Russian–English dictionary. A new installation starts with an empty library. Add words, import an existing list, or download a template from **Vocabulary**. German and other languages work with manually entered or imported vocabulary. The Android package ID is `com.lexibox.app`.
+LexiBox is an offline-first Android vocabulary trainer with a bundled Russian–English dictionary. A new installation starts with an empty library. Add words, import an existing list, or download a template from **Saved**. German and other languages work with manually entered or imported vocabulary. The Android package ID is `com.lexibox.app`.
 
 ## Install a debug APK
 
@@ -55,7 +55,7 @@ Tap a word in **Dictionary** or **Saved** to see its meaning, pronunciation, and
 
 ## Import, export and backups
 
-In **Vocabulary**, use **Import Words** to choose a UTF-8 CSV or JSON file, or paste CSV, JSON, or lines of words and meanings separated by a tab or pipe. The preview marks invalid rows and duplicates before any write. Choose to skip duplicates, update existing entries, or add separate entries. Updates keep existing review history and schedules. Entries without an authored context get an example-based cloze when possible or a cue based on the imported meaning.
+In **Saved**, use **Import Words** to choose a UTF-8 CSV or JSON file, or paste CSV, JSON, or lines of words and meanings separated by a tab or pipe. The preview marks invalid rows and duplicates before any write. Choose to skip duplicates, update existing entries, or add separate entries. Updates keep existing review history and schedules. Entries without an authored context get an example-based cloze when possible or a cue based on the imported meaning.
 
 Use the vocabulary filters and select words to export a subset, or choose **Export** and pick a category, tag, or Leitner box. Boxes belong to individual training modes. **Any mode** includes entries in the selected box in at least one mode. Choose CSV for spreadsheet editing or JSON for vocabulary and review history. Android can save to a location you select or open its share sheet.
 
