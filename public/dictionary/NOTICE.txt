@@ -1,0 +1,10 @@
+OpenRussian dictionary extract
+OpenRussian and contributors, https://en.openrussian.org
+Source https://github.com/Badestrand/russian-dictionary/tree/50e210c4803237779cb562bc1abcea529066031c
+Licensed under Creative Commons Attribution-ShareAlike 4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+LexiBox selected and filtered rows from the four archived CSV tables,
+converted stress notation and labels, split English glosses and exported JSON.
+The adapted JSON dataset is distributed under the same CC BY-SA 4.0 license.
+See LICENSE-CC-BY-SA-4.0.txt. No third-party sentences were copied.

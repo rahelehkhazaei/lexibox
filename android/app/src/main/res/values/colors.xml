@@ -1,0 +1,10 @@
+<resources>
+    <color name="colorPrimary">#6941D3</color>
+    <color name="colorPrimaryDark">#442583</color>
+    <color name="colorAccent">#6941D3</color>
+    <color name="lexibox_light">#F7F6FB</color>
+    <color name="lexibox_light_bar">#FFFFFF</color>
+    <color name="lexibox_dark">#151420</color>
+    <color name="lexibox_dark_bar">#201E2E</color>
+    <color name="lexibox_window">@color/lexibox_light</color>
+</resources>

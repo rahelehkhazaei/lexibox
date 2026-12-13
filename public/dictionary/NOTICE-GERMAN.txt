@@ -1,0 +1,35 @@
+LexiBox German–English dictionary data
+
+german.json adapts the German–English Ding/FreeDict dictionary 1.9-fd1,
+copyright Frank Richter (1995–2020), Einhard Leichtfuß (2020–2022),
+and Sebastian Humenda (2021). See the upstream TEI header for the
+distribution terms. GPLv3 and AGPLv3 apply to different parts of the
+source dictionary. Both complete licenses are included with this notice
+as LICENSE-GPL-3.0.txt and LICENSE-AGPL-3.0.txt.
+
+Source dictionary:
+https://download.freedict.org/dictionaries/deu-eng/1.9-fd1/freedict-deu-eng-1.9-fd1.src.tar.xz
+Original Ding data: https://ftp.tu-chemnitz.de/pub/Local/urz/ding/
+Upstream converter: https://github.com/freedict/tools/tree/master/importers/ding2tei
+LexiBox adapter: https://github.com/rahelehkhazaei/lexibox/blob/codex/lexibox-android/scripts/build_german_dictionary.py
+LexiBox selected a subset of entries, filtered glosses, normalized
+grammatical labels, reordered some common senses, and converted the TEI
+source to editable JSON. No changes were made to the upstream archive.
+
+german-forms.json adapts the German UniMorph dataset at revision
+d226d2112d3490d8f04ece10d4538123d4297a39, by UniMorph and English
+Wiktionary contributors, under CC BY-SA 3.0. LexiBox selected matching
+paradigms and expanded morphology tags into readable labels.
+https://github.com/unimorph/deu/tree/d226d2112d3490d8f04ece10d4538123d4297a39
+https://en.wiktionary.org/wiki/Category:German_lemmas
+https://creativecommons.org/licenses/by-sa/3.0/
+The complete license is included as LICENSE-CC-BY-SA-3.0.txt.
+
+german-ipa.json adapts the German and English Wiktionary extracts from German IPA
+Dict, by devio-at and Wiktionary contributors, under CC BY-SA. LexiBox
+selected IPA for included headwords and converted the CSV to JSON,
+distributed under CC BY-SA 4.0 with LICENSE-CC-BY-SA-4.0.txt.
+https://github.com/devio-at/german-ipa-dict/tree/a08113e0ab80f049b625fc360196491f56243ca1
+https://creativecommons.org/licenses/by-sa/4.0/
+
+German and English example sentences are covered in NOTICE-TATOEBA.txt.
