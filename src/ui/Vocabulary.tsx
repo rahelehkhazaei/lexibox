@@ -1,5 +1,6 @@
-import { ArrowDownUp, ArrowLeft, BookOpenText, ChevronRight, Download, FileUp, FolderPlus, ListChecks, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Download, Ellipsis, FileUp, FolderPlus, ListChecks, ListFilter, Plus, Search, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { normalize } from '../domain/answers';
 import { enrich, lookup } from '../domain/dictionary';
 import type { Enrichment } from '../domain/dictionary';
@@ -33,7 +34,7 @@ export function Vocabulary({ data, commit, speak, editId, setEditId, busy, trans
   const [box, setBox] = useState<BoxFilter>('');
   const [mode, setMode] = useState<BoxMode>('any');
   const [sort, setSort] = useState<'new' | 'alphabetical'>('new');
-  const [creating, setCreating] = useState(false);
+  const [panel, setPanel] = useState<'filters' | 'actions' | 'category'>();
   const [collectionName, setCollectionName] = useState('');
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -44,6 +45,7 @@ export function Vocabulary({ data, commit, speak, editId, setEditId, busy, trans
   const vocab = data.entries.filter((item) => !item.archived && item.language === language);
   const tags = [...new Set(vocab.flatMap((item) => item.tags))].sort();
   const activeTag = tags.includes(tag) ? tag : '';
+  const filters = Number(Boolean(activeCategory)) + Number(Boolean(activeTag)) + Number(Boolean(box));
   const boxIds = matchBox(data, box, mode);
   const term = normalize(query);
   const entries = vocab.filter((item) => (!activeCategory || item.collectionId === activeCategory)
@@ -52,6 +54,9 @@ export function Vocabulary({ data, commit, speak, editId, setEditId, busy, trans
     .sort((a, b) => sort === 'new' ? b.createdAt.localeCompare(a.createdAt) : a.spelling.localeCompare(b.spelling, language));
   const live = new Set(vocab.filter((entry) => selected.has(entry.id)).map((item) => item.id));
   const allSelected = entries.length > 0 && entries.every((item) => live.has(item.id));
+  const clearFilters = () => { setCategory(''); setTag(''); setBox(''); setMode('any'); setVisible(50); };
+  const closePanel = () => setPanel(undefined);
+  const action = (run: () => void) => { closePanel(); run(); };
   const removeSelected = async () => {
     if (!live.size || !await confirm({
       title: 'Delete selected vocabulary?', message: `Remove ${live.size} selected ${live.size === 1 ? 'entry' : 'entries'} and future reviews. Past attempts stay in your history.`,
@@ -74,7 +79,7 @@ export function Vocabulary({ data, commit, speak, editId, setEditId, busy, trans
     }} />;
   }
   if (!vocab.length) return <>
-    <SectionHeader title="Vocabulary" description="0 words and phrases" />
+    <SectionHeader title="Saved words" description="0 saved" />
     <Empty title="Your vocabulary is empty">
       <p>Add your first word or bring in a list you already use.</p>
       {findWord && <button className="button primary saved-discovery" onClick={findWord}>Search dictionary</button>}
@@ -84,27 +89,33 @@ export function Vocabulary({ data, commit, speak, editId, setEditId, busy, trans
   </>;
 
   return <>
-    <SectionHeader title="Vocabulary" description={`${entries.length} of ${vocab.length} words and phrases`}>
+    <SectionHeader title="Saved words" description={entries.length === vocab.length ? `${vocab.length} saved` : `${entries.length} of ${vocab.length} saved`}>
       <button className="button primary" onClick={findWord ?? (() => setEditId('new'))}><Plus size={19} /> {findWord ? 'Find words' : 'Add Word'}</button>
     </SectionHeader>
     <div className="vocab-controls">
       <label className="search-field"><Search size={20} /><input value={query} onChange={(event) => { setQuery(event.target.value); setVisible(50); }}
-        aria-label="Search vocabulary" placeholder="Search words and meanings" /></label>
-      <button className="icon-button" title={sort === 'new' ? 'Sort alphabetically' : 'Sort by newest'} aria-label={sort === 'new' ? 'Sort alphabetically' : 'Sort by newest'}
-        onClick={() => setSort(sort === 'new' ? 'alphabetical' : 'new')}><ArrowDownUp size={19} /></button>
+        aria-label="Search vocabulary" placeholder="Search saved words" /></label>
+      <button className="icon-button library-filter-button" aria-label={filters ? `Filters, ${filters} active` : 'Filters'}
+        aria-haspopup="dialog" aria-expanded={panel === 'filters'} onClick={() => setPanel('filters')}>
+        <ListFilter size={18} /><span className="library-filter-label">Filters</span>{filters > 0 && <span className="library-filter-count" aria-hidden="true">{filters}</span>}
+      </button>
+      <button className="icon-button" aria-label="More vocabulary actions" aria-haspopup="dialog" aria-expanded={panel === 'actions' || panel === 'category'}
+        onClick={() => setPanel('actions')}><Ellipsis size={21} /></button>
     </div>
-    <details className="panel panel-pad library-filters">
-      <summary>Manage vocabulary</summary>
-      <div className="action-row">
-        {findWord && <button className="button secondary" onClick={() => setEditId('new')}><Plus size={17} /> Add manually</button>}
-        <button className="button secondary" onClick={() => setTransfer({ kind: 'import' })}><FileUp size={17} /> Import Words</button>
-        <button className="button secondary" onClick={() => setTransfer({ kind: 'export' })}><Download size={17} /> Export</button>
-        <button className="button secondary" aria-pressed={selecting} onClick={() => {
+    {panel === 'actions' && <LibraryPanel title="Vocabulary actions" close={closePanel}>
+      <div className="library-menu">
+        <button onClick={() => action(() => setEditId('new'))}><Plus size={19} /> Add manually</button>
+        <button onClick={() => action(() => setTransfer({ kind: 'import' }))}><FileUp size={19} /> Import Words</button>
+        <button onClick={() => action(() => setTransfer({ kind: 'export' }))}><Download size={19} /> Export</button>
+        <button onClick={() => action(() => {
           setSelecting(!selecting);
           if (selecting) setSelected(new Set());
-        }}><ListChecks size={17} /> {selecting ? 'Done selecting' : 'Select words'}</button>
+        })}><ListChecks size={19} /> {selecting ? 'Done selecting' : 'Select words'}</button>
+        <button onClick={() => { setCollectionName(''); setPanel('category'); }}><FolderPlus size={19} /> New category</button>
       </div>
-      <div className="fields-grid library-options">
+    </LibraryPanel>}
+    {panel === 'filters' && <LibraryPanel title="Filters and sort" close={closePanel}>
+      <div className="fields-grid">
         <label className="field">Category<select aria-label="Category" value={activeCategory} onChange={(event) => { setCategory(event.target.value); setVisible(50); }}>
           <option value="">All categories</option>{collections.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
         </select></label>
@@ -112,9 +123,17 @@ export function Vocabulary({ data, commit, speak, editId, setEditId, busy, trans
           <option value="">All tags</option>{tags.map((item) => <option key={item} value={item}>{item}</option>)}
         </select></label>
         <BoxOptions {...{ box, mode }} setBox={(value) => { setBox(value); setVisible(50); }} setMode={(value) => { setMode(value); setVisible(50); }} />
+        <label className="field">Sort by<select value={sort} onChange={(event) => {
+          setSort(event.target.value === 'alphabetical' ? 'alphabetical' : 'new'); setVisible(50);
+        }}><option value="new">Newest first</option><option value="alphabetical">Alphabetical</option></select></label>
       </div>
-      <button className="text-button" aria-expanded={creating} onClick={() => setCreating(!creating)}><FolderPlus size={16} /> New category</button>
-      {creating && <form className="collection-form" onSubmit={async (event) => {
+      <div className="section-line library-panel-footer">
+        <button className="text-button" disabled={!filters} onClick={clearFilters}>Clear filters</button>
+        <button className="button primary" onClick={closePanel}>Show {entries.length} {entries.length === 1 ? 'word' : 'words'}</button>
+      </div>
+    </LibraryPanel>}
+    {panel === 'category' && <LibraryPanel title="New category" close={closePanel}>
+      <form className="field library-category-form" onSubmit={async (event) => {
         event.preventDefault();
         const name = collectionName.trim();
         if (!name) return;
@@ -123,55 +142,70 @@ export function Vocabulary({ data, commit, speak, editId, setEditId, busy, trans
           if (current.collections.some((item) => item.language === language && item.name.toLowerCase() === name.toLowerCase())) throw new Error('That category already exists.');
           return { ...current, collections: [...current.collections, { id, language, name }] };
         });
-        if (result) { setCreating(false); setCollectionName(''); setCategory(id); }
+        if (result) { closePanel(); setCollectionName(''); setCategory(id); }
       }}>
         <label className="field">Category name<input maxLength={70} value={collectionName} onChange={(event) => setCollectionName(event.target.value)} required /></label>
         <button className="button primary" disabled={busy || !collectionName.trim()}>Create</button>
-      </form>}
-    </details>
+      </form>
+    </LibraryPanel>}
+    {filters > 0 && <div className="saved-filters">
+      {activeCategory && <span>{collections.find((item) => item.id === activeCategory)?.name}</span>}
+      {activeTag && <span>{activeTag}</span>}
+      {box && <span>{box === 'unassessed' ? 'Unassessed' : `Box ${box}`}</span>}
+      <button className="text-button" onClick={clearFilters}>Clear filters</button>
+    </div>}
     {selecting && <div className="panel panel-pad selection-bar">
+      <div className="section-line"><p className="muted small" role="status">{live.size} selected</p>
+        <button className="text-button" onClick={() => { setSelecting(false); setSelected(new Set()); }}>Done</button></div>
       <label className="checkbox"><input type="checkbox" checked={allSelected} disabled={!entries.length} onChange={() => setSelected((previous) => {
         const updated = new Set(previous);
         for (const item of entries) if (allSelected) updated.delete(item.id); else updated.add(item.id);
         return updated;
       })} /> Select all {entries.length} {entries.length === 1 ? 'result' : 'results'}</label>
-      <p className="muted small" role="status">{live.size} selected</p>
       <div className="action-row">
         <button className="button secondary" disabled={!live.size || busy} onClick={() => setTransfer({ kind: 'export', selection: live })}><Download size={17} /> Export selected</button>
         <button className="button danger" disabled={!live.size || busy} onClick={() => void removeSelected()}><Trash2 size={17} /> Delete selected</button>
       </div>
     </div>}
     {entries.length ? <div className="panel vocab-list">
-      {entries.slice(0, visible).map((entry) => {
-        const phonetics = phoneticsFor(entry);
-        return <div className="vocab-row" key={entry.id}>
+      {entries.slice(0, visible).map((entry) =>
+        <div className="vocab-row" key={entry.id}>
           {selecting && <label className="checkbox vocab-check"><input aria-label={`Select ${entry.spelling}`} type="checkbox" checked={live.has(entry.id)} onChange={() => setSelected((previous) => {
             const updated = new Set(previous);
             if (updated.has(entry.id)) updated.delete(entry.id); else updated.add(entry.id);
             return updated;
           })} /></label>}
           <button className="vocab-open" onClick={() => setEditId(entry.id)}>
-            {!selecting && <span className="tile-icon"><BookOpenText size={18} /></span>}
-            <span className="vocab-name"><strong lang={entry.language}>{entry.stressed || entry.spelling}</strong><small>{entry.meanings.join(' · ') || 'Meaning unavailable'}</small>
-              {phonetics && <small className="vocab-phonetics">{phonetics.approximate ? 'Approx. ' : 'Phonetics '}{phonetics.text}</small>}
-            </span>
+            <span className="vocab-name"><strong lang={entry.language}>{entry.stressed || entry.spelling}</strong>
+              <small>{entry.meanings.slice(0, 3).join(' · ') || 'Meaning unavailable'}</small></span>
             <ChevronRight className="vocab-chevron" size={18} />
           </button>
-          <AudioButton aria-label={`Pronounce ${entry.spelling}`} onClick={() => speak(entry.language, entry.spelling)} />
-        </div>;
-      })}
+          <AudioButton className="icon-button" aria-label={`Pronounce ${entry.spelling}`} onClick={() => speak(entry.language, entry.spelling)} />
+        </div>)}
       {visible < entries.length && <button className="text-button more-entries" onClick={() => setVisible(visible + 50)}>Show more words</button>}
     </div> : <Empty title="No matching entries"><p>Try a different search or change your filters.</p>
-      <button className="button secondary" onClick={() => { setQuery(''); setCategory(''); setTag(''); setBox(''); }}>Clear filters</button>
+      <button className="button secondary" onClick={() => { setQuery(''); clearFilters(); }}>Clear search and filters</button>
     </Empty>}
   </>;
+}
+
+function LibraryPanel({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
+  return <dialog ref={ref} className="confirm-dialog library-panel" aria-label={title} onCancel={(event) => { event.preventDefault(); close(); }}
+    onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
+    <div className="library-panel-content">
+      <div className="section-line"><h2>{title}</h2><button className="icon-button" aria-label="Close" onClick={close}><X size={19} /></button></div>
+      {children}
+    </div>
+  </dialog>;
 }
 
 function WordDetail({ entry, speak, close, edit }: { entry: Entry; speak: Speak; close: () => void; edit: (examples?: boolean) => void }) {
   const guide = phoneticsFor(entry);
   const grammar = [entry.partOfSpeech, entry.gender, entry.grammar, entry.aspect, entry.partner && `Aspectual partner: ${entry.partner}`].filter(Boolean).join(' · ');
   return <>
-    <div className="editor-top"><button className="text-button" onClick={close}><ArrowLeft size={17} /> Vocabulary</button></div>
+    <div className="editor-top"><button className="text-button" onClick={close}><ArrowLeft size={17} /> Saved words</button></div>
     <article className="panel panel-pad word-detail">
       <div className="section-line word-title">
         <h1 lang={entry.language}>{entry.stressed || entry.spelling}</h1>
@@ -179,6 +213,7 @@ function WordDetail({ entry, speak, close, edit }: { entry: Entry; speak: Speak;
       </div>
       <p className="meaning">{entry.meanings.join(' · ') || 'Meaning unavailable'}</p>
       {guide && <p className="muted small">{guide.approximate ? 'Approximate phonetics' : 'Phonetics'} · {guide.text}</p>}
+      {entry.ipa && <p className="muted small">IPA · {entry.ipa}</p>}
       <div className="action-row">
         <AudioButton onClick={() => speak(entry.language, entry.spelling)}>Pronounce</AudioButton>
         <AudioButton onClick={() => speak(entry.language, entry.spelling, true)}>Slow</AudioButton>
@@ -186,14 +221,12 @@ function WordDetail({ entry, speak, close, edit }: { entry: Entry; speak: Speak;
       <EntryExamples {...{ speak }} language={entry.language} spelling={entry.spelling} examples={entry.examples} meanings={entry.meanings}
         emptyText="An example isn’t available for this word." action={!entry.examples.length
           ? <button className="text-button" onClick={() => edit(true)}>Add your own example</button> : undefined} />
-      {(entry.ipa || grammar || entry.inflections || entry.tags.length || entry.notes || entry.source.name) &&
+      {(grammar || entry.inflections || entry.tags.length || entry.notes) &&
         <details className="word-extra"><summary>Word details</summary>
-          {entry.ipa && <p>IPA · {entry.ipa}</p>}
           {grammar && <p>{grammar}</p>}
           {entry.inflections && <p className="preline">{entry.inflections}</p>}
           {!!entry.tags.length && <p>Tags · {entry.tags.join(' · ')}</p>}
           {entry.notes && <p className="preline">{entry.notes}</p>}
-          {entry.source.name && <p>Source · {entry.source.name}</p>}
         </details>}
     </article>
   </>;
@@ -284,7 +317,7 @@ function Editor({ data, entry, defaultCollection, close, commit, speak, busy, fo
           setMatches([]);
           setStatus('Dictionary fields ready to review. Empty fields can be completed manually.');
         }}><span><strong lang={draft.language}>{result.stressed || result.spelling}</strong><small>{result.meanings.join(' · ')}</small></span>
-          <span className="small muted">{result.partOfSpeech && `${result.partOfSpeech} · `}{result.source.name}</span></button>)}
+          {result.partOfSpeech && <span className="small muted">{result.partOfSpeech}</span>}</button>)}
       </div>}
     </details>
     <form className="panel panel-pad entry-form" onSubmit={async (event) => {

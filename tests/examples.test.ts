@@ -9,7 +9,8 @@ it('recognizes a stress-marked word or phrase and distinguishes е from ё', () 
   expect(exampleKey('ru-RU', 'Ка́к вас зову́т?')).toBe('как вас зовут');
   expect(exampleKey('ru', 'Вы живёте?')).toBe('вы живёте');
   expect(exampleKey('ru', 'все')).not.toBe(exampleKey('ru', 'всё'));
-  expect(exampleKey('de', 'Haus')).toBe('');
+  expect(exampleKey('de', 'Das Haus!')).toBe('das haus');
+  expect(exampleKey('fr', 'maison')).toBe('');
 });
 
 it('provides original examples for beginner phrases without loading the dictionary file', async () => {
@@ -32,7 +33,7 @@ it('loads the bundled direct translations with attributable sources', async () =
   expect(example?.text).toMatch(/окно/iu);
   expect(example?.translation).toMatch(/window/iu);
   expect(example?.credit).toMatchObject({
-    russianId: expect.any(Number), russianAuthor: expect.any(String),
+    targetId: expect.any(Number), targetAuthor: expect.any(String),
     englishId: expect.any(Number), englishAuthor: expect.any(String),
   });
   expect(await offlineExample('невозможновыдуманноеслово')).toBeUndefined();

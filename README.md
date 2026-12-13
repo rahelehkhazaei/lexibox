@@ -1,6 +1,6 @@
 # LexiBox
 
-LexiBox is an offline-first Android vocabulary trainer with a bundled Russian–English dictionary. A new installation starts with an empty library. Add words, import an existing list, or download a template from **Saved**. German and other languages work with manually entered or imported vocabulary. The Android package ID is `com.lexibox.app`.
+LexiBox is an offline-first Android vocabulary trainer with bundled Russian–English and German–English dictionaries. Choose **Russian** or **German** in the top bar, then search and save words from **Dictionary**. A new installation starts with an empty saved library. Other languages work with manually entered or imported vocabulary. The Android package ID is `com.lexibox.app`.
 
 ## Install a debug APK
 
@@ -38,11 +38,11 @@ Choose **Light**, **Dark**, or **System default** in **Settings → Appearance**
 
 ## Dictionary and saving
 
-Search in English or Russian on the opening screen. Russian inflected forms such as **книгами** and **работаю** lead to their dictionary entries. Toggle the Cyrillic keyboard when needed. Tap the bookmark to save directly to Box 1, or open a result for meanings, examples, grammar and word forms. Unbookmarking keeps the study record available if you save the entry again.
+Choose a dictionary and search in either language. Inflected forms such as **книгами**, **Bücher**, and **gegangen** lead to their headwords. Toggle the Cyrillic keyboard when needed. Tap the bookmark to save directly to Box 1, or open a result for meanings, examples, grammar and word forms. Unbookmarking keeps the study record available if you save the entry again.
 
 ## Example sentences
 
-Tap a word in **Dictionary** or **Saved** to see its meaning, pronunciation, and example. Practice also shows an available example after you answer. For many Russian spellings, LexiBox supplies a short bilingual example without a connection. Add a personal example through **Edit word → Examples and context practice**. Personal and imported examples take priority and remain in backups. Community examples are bundled, attributed, and ranked against your saved vocabulary and review history. Tap a Russian word in a sentence to look it up and save it without leaving the review.
+Tap a word in **Dictionary** or **Saved** to see its meaning, pronunciation, and available examples. Practice also shows an available example after you answer. LexiBox supplies offline bilingual examples for many Russian and German entries. Add a personal example through **Edit word → Examples and context practice**. Personal and imported examples take priority and remain in backups. Community examples are bundled, attributed, and ranked against your saved vocabulary and review history. Tap a word in a sentence to look it up and save it without leaving the review.
 
 ## Practice and pronunciation
 
@@ -50,12 +50,12 @@ Tap a word in **Dictionary** or **Saved** to see its meaning, pronunciation, and
 - New entries remain unassessed until reviewed. A miss can be retried after intervening questions. A one-entry session needs a later session to supply an independent retry.
 - Activity records actual foreground use by section. Dictionary reading can continue for five minutes without input and other sections for two minutes. There is no daily study goal or time limit. Open **Activity** for date filters, time charts and review statistics.
 - In **Settings → Pronunciation**, check the selected language’s voice. In Android **Text-to-speech output**, choose an engine and download that language’s offline voice data. Voice installation is managed by Android. LexiBox uses synthetic speech and prefers installed offline voices for the selected language.
-- Russian entries show an offline Latin-letter pronunciation guide in the library and after answering. Capitals mark known stress, and the guide leaves unknown stress unmarked. You can enter your own phonetics or IPA in the editor or import them with your vocabulary. Your supplied transcription is used when available.
+- Russian word details and feedback show an offline Latin-letter pronunciation guide. Capitals mark known stress. German dictionary entries show IPA where available. You can enter your own phonetics or IPA in the editor or import them with your vocabulary.
 - Android asks for notification permission only when enabling reminders. Reminders use inexact local-time alarms and may be delayed by battery management.
 
 ## Import, export and backups
 
-In **Saved**, use **Import Words** to choose a UTF-8 CSV or JSON file, or paste CSV, JSON, or lines of words and meanings separated by a tab or pipe. The preview marks invalid rows and duplicates before any write. Choose to skip duplicates, update existing entries, or add separate entries. Updates keep existing review history and schedules. Entries without an authored context get an example-based cloze when possible or a cue based on the imported meaning.
+From **Saved**, open the **More vocabulary actions** menu and choose **Import Words**. Choose a UTF-8 CSV or JSON file, or paste CSV, JSON, or lines of words and meanings separated by a tab or pipe. The preview marks invalid rows and duplicates before any write. Choose to skip duplicates, update existing entries, or add separate entries. Updates keep existing review history and schedules. Entries without an authored context get an example-based cloze when possible or a cue based on the imported meaning.
 
 Use the vocabulary filters and select words to export a subset, or choose **Export** and pick a category, tag, or Leitner box. Boxes belong to individual training modes. **Any mode** includes entries in the selected box in at least one mode. Choose CSV for spreadsheet editing or JSON for vocabulary and review history. Android can save to a location you select or open its share sheet.
 

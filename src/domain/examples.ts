@@ -1,13 +1,14 @@
 import type { Data, Example } from './model';
 
 import { normalize } from './answers';
-import { russianKey } from './dictionary';
+import { dictionaryLanguage, russianKey } from './dictionary';
+import type { DictionaryLanguage } from './dictionary';
 import type { Lexicon, DictionaryWord } from './dictionary';
 import { localDay } from './dates';
 
-type Pair = [text: string, translation: string, russianId: number, russianAuthor: string, englishId: number, englishAuthor: string];
+type Pair = [text: string, translation: string, targetId: number, targetAuthor: string, englishId: number, englishAuthor: string];
 export type AttributedExample = Example & { sense?: string; credit?: {
-  russianId: number; russianAuthor: string; englishId: number; englishAuthor: string;
+  targetId: number; targetAuthor: string; englishId: number; englishAuthor: string;
 } };
 
 const beginnerExamples: Record<string, Example> = {
@@ -41,46 +42,75 @@ const editorialExamples: Record<string, AttributedExample[]> = {
   ],
 };
 
-let index: Promise<Partial<Record<string, Pair[]>>> | undefined;
+const indexes = new Map<DictionaryLanguage, Promise<Partial<Record<string, Pair[]>>>>();
+const germanExamples: Record<string, AttributedExample[]> = {
+  haus: [
+    { text: 'Das Haus hat einen kleinen Garten.', translation: 'The house has a small garden.', sense: 'house' },
+    { text: 'Heute arbeite ich zu Hause.', translation: 'I’m working from home today.', sense: 'home' },
+  ],
+  buch: [{ text: 'Ich lese ein Buch im Zug.', translation: 'I’m reading a book on the train.', sense: 'book' }],
+  gehen: [{ text: 'Wir gehen zu Fuß zur Schule.', translation: 'We go to school on foot.', sense: 'go' }],
+  lesen: [{ text: 'Liest du gern Bücher?', translation: 'Do you like to read books?', sense: 'read' }],
+  bank: [
+    { text: 'Die Bank öffnet um neun Uhr.', translation: 'The bank opens at nine.', sense: 'bank' },
+    { text: 'Wir sitzen auf einer Bank im Park.', translation: 'We are sitting on a bench in the park.', sense: 'bench' },
+  ],
+  straße: [{ text: 'In dieser Straße gibt es eine Bäckerei.', translation: 'There is a bakery on this street.', sense: 'street' }],
+  'guten morgen': [{ text: 'Guten Morgen, hast du gut geschlafen?', translation: 'Good morning, did you sleep well?', sense: 'good morning' }],
+  'guten tag': [{ text: 'Guten Tag, wie kann ich Ihnen helfen?', translation: 'Good day, how can I help you?', sense: 'good day' }],
+  'auf wiedersehen': [{ text: 'Auf Wiedersehen und einen schönen Tag!', translation: 'Goodbye, and have a nice day!', sense: 'goodbye' }],
+};
+
+const germanWords = /[a-zäöüß]+(?:-[a-zäöüß]+)*/giu;
 
 export function exampleKey(language: string, spelling: string): string {
-  if (language.split('-')[0] !== 'ru') return '';
+  const base = dictionaryLanguage(language);
+  if (!base) return '';
   return spelling.toLowerCase().normalize('NFC').replace(/[\u0300\u0301]/gu, '')
-    .replace(/[‐‑]/gu, '-').match(/[а-яё]+(?:-[а-яё]+)*/gu)?.join(' ') ?? '';
+    .replace(/[‐‑]/gu, '-').match(base === 'de' ? germanWords : /[а-яё]+(?:-[а-яё]+)*/gu)?.join(' ') ?? '';
 }
 
-function authored(key: string) {
+function authored(key: string, language: DictionaryLanguage) {
+  if (language === 'de') return germanExamples[key] ?? [];
   return editorialExamples[key] ?? (Object.hasOwn(beginnerExamples, key) ? [beginnerExamples[key]] : []);
 }
 
-export async function offlineExamples(key: string): Promise<AttributedExample[]> {
-  if (!key) return [];
-  const original = authored(key);
-  index ??= fetch(`${import.meta.env.BASE_URL}dictionary/tatoeba-examples.json`)
+export async function offlineExamples(key: string, language = 'ru'): Promise<AttributedExample[]> {
+  const base = dictionaryLanguage(language);
+  if (!key || !base) return [];
+  const original = authored(key, base);
+  let index = indexes.get(base);
+  if (!index) {
+    const file = base === 'de' ? 'tatoeba-examples-de' : 'tatoeba-examples';
+    index = fetch(`${import.meta.env.BASE_URL}dictionary/${file}.json`)
     .then(async (response) => {
       if (!response.ok) throw new Error('The offline examples could not be opened.');
       return await response.json() as Partial<Record<string, Pair[]>>;
-    }).catch((error: unknown) => { index = undefined; throw error; });
+    }).catch((error: unknown) => { indexes.delete(base); throw error; });
+    indexes.set(base, index);
+  }
   try {
-    return [...original, ...((await index)[key] ?? []).map(([text, translation, russianId, russianAuthor, englishId, englishAuthor]) =>
-      ({ text, translation, credit: { russianId, russianAuthor, englishId, englishAuthor } }))];
+    return [...original, ...((await index)[key] ?? []).map(([text, translation, targetId, targetAuthor, englishId, englishAuthor]) =>
+      ({ text, translation, credit: { targetId, targetAuthor, englishId, englishAuthor } }))];
   } catch (error) {
     if (original.length) return original;
     throw error;
   }
 }
 
-export async function offlineExample(key: string): Promise<AttributedExample | undefined> {
-  const local = authored(key)[0];
-  return local ?? (await offlineExamples(key))[0];
+export async function offlineExample(key: string, language = 'ru'): Promise<AttributedExample | undefined> {
+  const base = dictionaryLanguage(language);
+  return base ? authored(key, base)[0] ?? (await offlineExamples(key, base))[0] : undefined;
 }
 
-export const sentenceWords = /(?:[а-яё][\u0300\u0301]*)+(?:-(?:[а-яё][\u0300\u0301]*)+)*/giu;
+const russianWords = /(?:[а-яё][\u0300\u0301]*)+(?:-(?:[а-яё][\u0300\u0301]*)+)*/giu;
+export const sentenceWords = (language: string) => dictionaryLanguage(language) === 'de' ? germanWords : russianWords;
 const basics = new Set('я ты мы вы он она они оно в на из у с за и а но не ни это вот там тут где как кто что мой твой быть есть эта этот то так всё очень'.split(' '));
+const germanBasics = new Set('ich du er sie es wir ihr der die das ein eine einem einen einer im am in zu zur zum und oder aber auch von mit ist sind hat haben nicht weil ja nein heute hier'.split(' '));
 const levels = ['A0','A1','A2','B1','B2','C1','C2'] as const;
 type Familiarity = { status: 'mastered' | 'learned' | 'studying' | 'recent' | 'forgotten' | 'due' | 'saved'; weight: number };
 
-export function learningProfile(data: Data, today = localDay()) {
+export function learningProfile(data: Data, today = localDay(), language = 'ru') {
   const profile = new Map<string, Familiarity>();
   const evidence = new Map<string, { box: number; overdue: boolean; lapses: number }>();
   for (const review of data.reviews) {
@@ -90,7 +120,7 @@ export function learningProfile(data: Data, today = localDay()) {
   }
   const attempted = new Set(data.history.filter((event) => event.kind === 'attempt').map((event) => event.entryId));
   for (const entry of data.entries) {
-    if (entry.archived || entry.language !== 'ru') continue;
+    if (entry.archived || entry.language !== language) continue;
     const review = evidence.get(entry.id);
     const assessed = attempted.has(entry.id);
     const value: Familiarity = review && assessed
@@ -99,7 +129,7 @@ export function learningProfile(data: Data, today = localDay()) {
         : review.overdue ? { status: 'due', weight: 7 }
         : review.box >= 3 ? { status: 'learned', weight: 5 } : { status: 'studying', weight: 6 }
       : localDay(new Date(entry.createdAt)) >= today ? { status: 'recent', weight: 5 } : { status: 'saved', weight: 4 };
-    profile.set(russianKey(entry.spelling), value);
+    profile.set(exampleKey(language, entry.spelling), value);
   }
   const learned = [...profile.values()].filter(({ status }) => status === 'mastered' || status === 'learned').length;
   const estimate = [20, 70, 180, 400, 800, 1500].filter((limit) => learned >= limit).length;
@@ -107,11 +137,11 @@ export function learningProfile(data: Data, today = localDay()) {
   return { profile, level };
 }
 
-export function lemmasFor(word: string, lexicon?: Lexicon) {
-  const key = russianKey(word);
+export function lemmasFor(word: string, lexicon?: Lexicon, language: string = lexicon?.language ?? 'ru') {
+  const key = exampleKey(language, word);
   const hits = lexicon?.resolve(word) ?? [];
-  if (hits.some((hit) => !hit.formLabel)) return [key];
-  const forms = [...new Set(hits.map((hit) => russianKey(hit.word.spelling)))];
+  if (hits[0] && !hits[0].formLabel) return [key];
+  const forms = [...new Set(hits.filter((hit) => hit.formLabel).map((hit) => exampleKey(language, hit.word.spelling)))];
   return forms.length === 1 ? [key, ...forms] : [key];
 }
 
@@ -126,20 +156,22 @@ export function senseFit(example: AttributedExample, meanings: string[]) {
   return new Set(roots(example.translation).filter((word) => expected.has(word))).size;
 }
 
-export const exampleId = (example: AttributedExample) => example.credit ? `t${example.credit.russianId}` : example.text.slice(0, 130);
+export const exampleId = (example: AttributedExample) => example.credit ? `t${example.credit.targetId}` : example.text.slice(0, 130);
 
-export function rankExamples(options: AttributedExample[], spelling: string, meanings: string[], data: Data, lexicon?: Lexicon, onlySense = false) {
-  const { profile, level } = learningProfile(data);
-  const target = russianKey(spelling);
-  const recent = data.settings.recentExamples?.[target] ?? [];
+export function rankExamples(options: AttributedExample[], spelling: string, meanings: string[], data: Data, lexicon?: Lexicon,
+  onlySense = false, language: string = lexicon?.language ?? 'ru') {
+  const { profile, level } = learningProfile(data, undefined, language);
+  const target = exampleKey(language, spelling);
+  const recent = data.settings.recentExamples?.[recentKey(language, spelling)] ?? [];
+  const common = dictionaryLanguage(language) === 'de' ? germanBasics : basics;
   return options.map((example, index) => {
-    const words = example.text.match(sentenceWords) ?? [];
+    const words = example.text.match(sentenceWords(language)) ?? [];
     const others = new Map<string, number>();
     for (const token of words) {
-      const lemmas = lemmasFor(token, lexicon);
+      const lemmas = lemmasFor(token, lexicon, language);
       if (lemmas.includes(target)) continue;
       const canonical = lemmas.at(-1)!;
-      const weight = Math.max(0, ...lemmas.map((lemma) => profile.get(lemma)?.weight ?? (basics.has(lemma) ? 1 : 0)));
+      const weight = Math.max(0, ...lemmas.map((lemma) => profile.get(lemma)?.weight ?? (common.has(lemma) ? 1 : 0)));
       others.set(canonical, Math.max(weight, others.get(canonical) ?? 0));
     }
     const weights = [...others.values()];
@@ -154,8 +186,12 @@ export function rankExamples(options: AttributedExample[], spelling: string, mea
     .sort((a, b) => b.score - a.score || a.index - b.index).map(({ example }) => example);
 }
 
-export function rememberExample(data: Data, spelling: string, example: AttributedExample): Data {
-  const key = russianKey(spelling);
+const recentKey = (language: string, spelling: string) => dictionaryLanguage(language) === 'ru'
+  ? russianKey(spelling) : `${language}:${exampleKey(language, spelling)}`;
+
+export function rememberExample(data: Data, spelling: string, example: AttributedExample, language = 'ru'): Data {
+  if (!exampleKey(language, spelling)) return data;
+  const key = recentKey(language, spelling);
   if (!key) return data;
   const id = exampleId(example);
   const current = data.settings.recentExamples ?? {};
@@ -166,8 +202,8 @@ export function rememberExample(data: Data, spelling: string, example: Attribute
 }
 
 export function sentenceContext(word: DictionaryWord, sentence: AttributedExample, lexicon: Lexicon) {
-  const key = russianKey(word.spelling);
-  const hits = [...sentence.text.matchAll(sentenceWords)].filter(([token]) => lemmasFor(token, lexicon).includes(key));
+  const key = exampleKey(word.language, word.spelling);
+  const hits = [...sentence.text.matchAll(sentenceWords(word.language))].filter(([token]) => lemmasFor(token, lexicon).includes(key));
   const first = hits[0];
   if (!first || hits.length !== 1 || first.index === undefined) return;
   const [form] = first;

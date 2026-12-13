@@ -196,6 +196,7 @@ function PracticeSession({ data, commit, speak, day, busy, openDictionary, goBac
       {config.mode === 'context' && <p><strong>Expected here</strong> <span lang={question.language}>{expected(question, config.mode, contextIndex).join(' · ')}</span></p>}
       {question.meanings.length > 0 && <p className="meaning">{question.meanings.join(' · ')}</p>}
       {phonetics && <p className="muted"><strong>{phonetics.approximate ? 'Approximate phonetics' : 'Phonetics'}</strong> {phonetics.text}</p>}
+      {question.ipa && <p className="muted small">IPA · {question.ipa}</p>}
       <div className="action-row"><AudioButton onClick={() => speak(question.language, question.spelling)}>Pronounce</AudioButton>
         <AudioButton onClick={() => speak(question.language, question.spelling, true)}>Slow</AudioButton></div>
       <EntryExamples key={attempt.id} language={question.language} spelling={question.spelling} examples={question.examples}
@@ -206,10 +207,9 @@ function PracticeSession({ data, commit, speak, day, busy, openDictionary, goBac
             current.session ? { ...current, session: { ...current.session, grade } } : current)}>{grade[0].toUpperCase() + grade.slice(1)}</button>)}</div>
       </div>}
       <button className="button primary next-button" disabled={busy} onClick={() => void advance()}>Next <ArrowRight size={17} /></button>
-      {[question.ipa, question.partOfSpeech, question.gender, question.grammar, question.aspect, question.partner, question.inflections].some(Boolean) &&
+      {[question.partOfSpeech, question.gender, question.grammar, question.aspect, question.partner, question.inflections].some(Boolean) &&
         <details className="word-extra">
           <summary>Word details</summary>
-          {question.ipa && <p>IPA · {question.ipa}</p>}
           <p>{[question.partOfSpeech, question.gender, question.grammar, question.aspect, question.partner && `Aspectual partner: ${question.partner}`].filter(Boolean).join(' · ')}</p>
           {question.inflections && <p className="preline">{question.inflections}</p>}
         </details>}

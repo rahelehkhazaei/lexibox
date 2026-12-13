@@ -2,8 +2,9 @@ import { BarChart3, Bookmark, ChevronDown, Layers3, RotateCcw, Search, Settings2
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { localDay } from './domain/dates';
-import { enrichStored } from './domain/dictionary';
+import { dictionaryLanguage, enrichStored } from './domain/dictionary';
 import type { DictionaryMatch } from './domain/dictionary';
+import { defaultSettings } from './domain/model';
 import type { ActivitySection, Mode } from './domain/model';
 import { ActivityClock, addActivity } from './domain/study';
 import type { ActivitySlice } from './domain/study';
@@ -46,12 +47,14 @@ function App({ repository }: { repository: Repository }) {
   const [writes, setWrites] = useState(0);
   const [query, setQuery] = useState('');
   const [selected, select] = useState<DictionaryMatch | null>(null);
-  const [lookupForm, setLookupForm] = useState('');
+  const [lookupForm, setLookupForm] = useState<{ form: string; language: string }>();
   const [playing, setPlaying] = useState(false);
   const playback = useRef(0);
   const clock = useRef(new ActivityClock());
   const nativeActive = useRef(true);
-  const { lexicon, error, retry } = useLexicon();
+  const dictionaryCode = dictionaryLanguage(data.settings.language);
+  const { lexicon, error, retry } = useLexicon(dictionaryCode);
+  const enriched = dictionaryCode === 'de' ? data.settings.germanDictionaryEnriched : data.settings.dictionaryEnriched;
 
   const persistTime = useCallback((slices: ActivitySlice[]) => {
     if (!slices.length) return;
@@ -117,8 +120,8 @@ function App({ repository }: { repository: Repository }) {
     if (reminder.enabled) void configureReminder(reminder).catch((error: unknown) => setNotice(message(error)));
   }, [repository]);
   useEffect(() => {
-    if (lexicon && !data.settings.dictionaryEnriched) void repository.commit((current) => enrichStored(current, lexicon)).then(setData, (error: unknown) => setNotice(message(error)));
-  }, [lexicon, repository, data.settings.dictionaryEnriched]);
+    if (lexicon && !enriched) void repository.commit((current) => enrichStored(current, lexicon)).then(setData, (error: unknown) => setNotice(message(error)));
+  }, [lexicon, repository, enriched]);
 
   const stop = () => {
     playback.current++;
@@ -150,36 +153,51 @@ function App({ repository }: { repository: Repository }) {
       .catch((error: unknown) => { if (playback.current === request) setNotice(message(error)); })
       .finally(() => { if (playback.current === request) setPlaying(false); });
   };
+  const studyLanguages = [...data.settings.languages,
+    ...defaultSettings().languages.filter(({ code }) => !data.settings.languages.some((item) => item.code === code))];
   const changeLanguage = (language: string) => {
-    void commit((current) => ({ ...current, settings: { ...current.settings, language } }));
+    const option = studyLanguages.find((item) => item.code === language);
+    if (!option || language === data.settings.language) return;
+    stop();
+    void commit((current) => ({
+      ...current, settings: { ...current.settings, language, languages: current.settings.languages.some(({ code }) => code === language)
+        ? current.settings.languages : [...current.settings.languages, option] },
+    }));
     setEditId(null);
     setTransfer(null);
+    select(null);
+    setQuery('');
   };
   const navHidden = page === 'practice' && sessionActive;
   const language = data.settings.languages.find((item) => item.code === data.settings.language);
   return <DictionaryContext.Provider value={{
-    data, lexicon, commit, inspect: setLookupForm,
-    open: (match) => { select(match); setQuery(match.word.spelling); navigate('dictionary'); window.scrollTo(0, 0); },
+    data, lexicon, commit, inspect: (form, language) => setLookupForm({ form, language }),
+    open: (match) => {
+      if (match.word.language !== dictionaryCode) changeLanguage(match.word.language);
+      select(match); setQuery(match.word.spelling); navigate('dictionary'); window.scrollTo(0, 0);
+    },
   }}><div className={navHidden ? 'app app-session' : 'app'}>
     <header className="topbar"><div className="topbar-inner">
       <button className="wordmark" aria-label="LexiBox home" onClick={() => navigate('dictionary')}><span><Layers3 size={22} strokeWidth={2.25} /></span> LexiBox</button>
-      {page !== 'dictionary' && <label className="language-control">
+      <label className="language-control">
         <span className="language-code">{language?.code.slice(0, 2).toUpperCase()}</span>
         <select aria-label="Current study language" value={data.settings.language} onChange={(event) => changeLanguage(event.target.value)} disabled={navHidden}>
-          {data.settings.languages.map((item) => <option value={item.code} key={item.code}>{item.name}</option>)}
+          {studyLanguages.map((item) => <option value={item.code} key={item.code}>{item.name}</option>)}
         </select><ChevronDown size={15} />
-      </label>}
+      </label>
     </div></header>
     <main className="main-content" id="main">
       {notice && <div className="inline-notice sticky-notice" role="alert">{notice}<button className="text-button" onClick={() => setNotice('')}>Dismiss</button></div>}
       {playing && <div className="audio-status" role="status">Playing synthesized speech <button className="text-button" onClick={stop}>Stop</button></div>}
-      {page === 'dictionary' && <Dictionary {...{ data, query, setQuery, selected, select, lexicon, retry, commit, speak }}
+      {page === 'dictionary' && <Dictionary key={data.settings.language} {...{ data, query, setQuery, selected, select, lexicon, retry, commit, speak }}
+        language={dictionaryCode} languageName={language?.name ?? data.settings.language}
         loadingError={error} returnToPractice={sessionActive ? () => navigate('practice') : undefined} />}
       {(page === 'practice' || sessionVisible) && <div className="practice-page" hidden={page !== 'practice'}>
         <Practice {...{ data, day, mode, setMode, commit, speak, sessionVisible, setSessionVisible }} busy={writes > 0}
           addWord={() => navigate('dictionary')} openDictionary={browseDuringPractice} />
       </div>}
-      {page === 'vocabulary' && <Vocabulary {...{ data, commit, speak, editId, setEditId, transfer, setTransfer }} busy={writes > 0} findWord={() => navigate('dictionary')} />}
+      {page === 'vocabulary' && <Vocabulary key={data.settings.language} {...{ data, commit, speak, editId, setEditId, transfer, setTransfer }}
+        busy={writes > 0} findWord={dictionaryCode ? () => navigate('dictionary') : undefined} />}
       {page === 'progress' && <Progress {...{ data, day, mode }} onMode={setMode} />}
       {page === 'settings' && <Settings data={data} commit={commit} speak={speak} openTransfer={openTransfer} />}
     </main>
@@ -187,7 +205,7 @@ function App({ repository }: { repository: Repository }) {
       {pages.map(({ id, label, icon: Icon }) => <button key={id} onClick={() => { if (id === 'vocabulary') { setEditId(null); setTransfer(null); } navigate(id); }}
         aria-current={page === id ? 'page' : undefined}><span><Icon size={21} /></span>{label}</button>)}
     </div></nav>}
-    {lookupForm && <QuickDictionary key={lookupForm} form={lookupForm} speak={speak} close={() => setLookupForm('')} />}
+    {lookupForm && <QuickDictionary key={`${lookupForm.language}:${lookupForm.form}`} {...lookupForm} speak={speak} close={() => setLookupForm(undefined)} />}
   </div></DictionaryContext.Provider>;
 }
 

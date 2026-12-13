@@ -89,6 +89,6 @@ describe('offline vocabulary provider', () => {
     expect(russian.matches[0].ipa).toBeUndefined();
     const starter = await lookup('вода', 'ru');
     expect(starter.matches.some((match) => match.ipa || match.examples?.length)).toBe(false);
-    expect(await lookup('Buch', 'de')).toEqual({ matches: [], supported: false, partial: false });
+    expect(await lookup('livre', 'fr')).toEqual({ matches: [], supported: false, partial: false });
   });
 });

@@ -1,4 +1,4 @@
-import { Bell, Download, FileUp, Globe2, Palette, Shield, Volume2 } from 'lucide-react';
+import { Bell, BookOpen, Download, FileUp, Globe2, Palette, Shield, Volume2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Data, Settings as Preferences } from '../domain/model';
 import { configureReminder, isAndroid, speech } from '../native';
@@ -10,6 +10,8 @@ export function Settings({ data, commit, speak, openTransfer }: { data: Data; co
   const settings = data.settings;
   const language = settings.language;
   const name = settings.languages.find((item) => item.code === language)?.name ?? language;
+  const sample = data.entries.find((entry) => entry.language === language && !entry.archived)?.spelling
+    ?? ({ de: 'Guten Morgen!', ru: 'Здра́вствуйте!' } as Record<string, string>)[language.split('-')[0]];
   const [voice, setVoice] = useState('');
   const [message, setMessage] = useState('');
   const [reminderBusy, setReminderBusy] = useState(false);
@@ -54,10 +56,7 @@ export function Settings({ data, commit, speak, openTransfer }: { data: Data; co
     <section className="panel panel-pad settings-panel">
       <div className="settings-title"><span className="tile-icon"><Volume2 size={21} /></span><div><h2>Pronunciation</h2><p>{isAndroid ? voice || 'Checking Android voices…' : 'Android text-to-speech is available in the APK.'}</p></div></div>
       <div className="action-row">
-        <AudioButton disabled={!isAndroid || !data.entries.some((entry) => entry.language === language)} onClick={() => {
-          const example = data.entries.find((entry) => entry.language === language);
-          if (example) speak(language, example.spelling);
-        }}>Test voice</AudioButton>
+        <AudioButton disabled={!isAndroid || !sample} onClick={() => { if (sample) speak(language, sample); }}>Test voice</AudioButton>
         <button className="button secondary" disabled={!isAndroid} onClick={() => void speech.install().catch((error: Error) => setVoice(error.message))}>Install Android voices</button>
       </div>
       <details className="word-extra"><summary>Voice options</summary>
@@ -113,7 +112,20 @@ export function Settings({ data, commit, speak, openTransfer }: { data: Data; co
         <button className="button secondary" onClick={() => openTransfer({ kind: 'restore' })}><FileUp size={17} /> Restore backup</button>
         <button className="button secondary" onClick={() => openTransfer({ kind: 'template' })}><Download size={17} /> Download Import Template</button>
       </div>
-      <p className="muted small">Dictionary by OpenRussian and contributors (CC BY-SA 4.0). Community examples by Tatoeba authors (CC BY 2.0 FR).</p>
+    </details>
+    <details className="panel panel-pad settings-disclosure">
+      <summary><BookOpen size={19} /> Credits and licenses</summary>
+      <ul className="credits-list">
+        <li>Russian translations and grammar by <a href="https://en.openrussian.org" target="_blank" rel="noreferrer">OpenRussian and contributors</a> (CC BY-SA 4.0).</li>
+        <li>German translations and grammar from <a href="https://freedict.org/dictionaries/" target="_blank" rel="noreferrer">FreeDict and Ding</a> (GPLv3 and AGPLv3).</li>
+        <li>German word forms from <a href="https://github.com/unimorph/deu" target="_blank" rel="noreferrer">UniMorph and Wiktionary</a> (CC BY-SA 3.0). IPA from <a href="https://github.com/devio-at/german-ipa-dict" target="_blank" rel="noreferrer">German IPA Dict and Wiktionary</a> (CC BY-SA).</li>
+        <li>Community example sentences by <a href="https://tatoeba.org" target="_blank" rel="noreferrer">Tatoeba contributors</a> (CC BY 2.0 FR).</li>
+      </ul>
+      <div className="action-row">
+        <a href={`${import.meta.env.BASE_URL}dictionary/NOTICE.txt`} target="_blank" rel="noreferrer">Russian dictionary notice</a>
+        <a href={`${import.meta.env.BASE_URL}dictionary/NOTICE-GERMAN.txt`} target="_blank" rel="noreferrer">German dictionary notice and licenses</a>
+        <a href={`${import.meta.env.BASE_URL}dictionary/NOTICE-TATOEBA.txt`} target="_blank" rel="noreferrer">Sentence corpus notice</a>
+      </div>
     </details>
   </>;
 }

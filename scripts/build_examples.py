@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a short, attributed Russian–English example index from Tatoeba exports."""
+"""Build a short, attributed bilingual example index from Tatoeba exports."""
 import argparse
 import bz2
 from collections import defaultdict
@@ -12,17 +12,21 @@ import tarfile
 import unicodedata
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("exports", type=Path, help="directory with rus.tsv.bz2, eng.tsv.bz2 and links.tar.bz2")
-directory = parser.parse_args().exports
+parser.add_argument("exports", type=Path, help="directory with the detailed sentence exports and links.tar.bz2")
+parser.add_argument("--language", choices=["ru", "de"], default="ru")
+args = parser.parse_args()
+directory = args.exports
+german = args.language == "de"
+target_file = "deu.tsv.bz2" if german else "rus.tsv.bz2"
 path = Path("public/dictionary")
-dictionary = json.loads((path / "openrussian.json").read_text(encoding="utf-8"))
-token = re.compile(r"[а-яё]+(?:[-‐‑][а-яё]+)*")
+dictionary = json.loads((path / ("german.json" if german else "openrussian.json")).read_text(encoding="utf-8"))
+token = re.compile(r"[a-zäöüß]+(?:[-‐‑][a-zäöüß]+)*" if german else r"[а-яё]+(?:[-‐‑][а-яё]+)*")
 english_token = re.compile(r"[a-z]+")
 omit = set("a an and as at be by for from in it of on or that the this to with you your".split())
 sensitive = re.compile(r"\b(?:fuck\w*|shit\w*|bitch\w*|porn\w*|rape\w*|suicid\w*|murder\w*|kill\w*|dead|corpse|sex|nazi\w*)\b", re.I)
 
 
-def russian_key(text):
+def spelling_key(text):
     return " ".join(token.findall(unicodedata.normalize("NFC", text.lower()).replace("\u0301", "").replace("\u0300", "").replace("‐", "-").replace("‑", "-")))
 
 
@@ -40,16 +44,16 @@ def sentences(file):
 
 terms = defaultdict(set)
 for item in dictionary:
-    key = russian_key(item["spelling"])
+    key = spelling_key(item["spelling"])
     if key:
         terms[key].update(glosses(" ".join(item["meanings"])))
 lengths = {len(key.split()) for key in terms}
 candidates = defaultdict(list)
 
-for sentence_id, text, author in sentences("rus.tsv.bz2"):
+for sentence_id, text, author in sentences(target_file):
     if not 10 <= len(text) <= 100 or text[-1] not in ".?!" or any(c in text for c in "[]{}<>\t"):
         continue
-    words = russian_key(text).split()
+    words = spelling_key(text).split()
     if not 3 <= len(words) <= 14:
         continue
     score = 32 - abs(len(words) - 6) * 2 - len(text) / 15
@@ -86,14 +90,14 @@ result = {}
 for key, choices in candidates.items():
     pairs = []
     for score, neg_id, text, author in choices:
-        russian_id = -neg_id
-        for english_id in links[russian_id]:
+        target_id = -neg_id
+        for english_id in links[target_id]:
             if english_id not in english:
                 continue
             translation, translator, tokens = english[english_id]
             match = len(terms[key] & tokens)
             pairs.append((score + min(match, 2) * 12 - abs(len(text) - len(translation)) / 20,
-                          russian_id, text, author, english_id, translation, translator))
+                          target_id, text, author, english_id, translation, translator))
     if pairs:
         seen = set()
         result[key] = []
@@ -105,9 +109,9 @@ for key, choices in candidates.items():
             if len(result[key]) == 5:
                 break
 
-output = path / "tatoeba-examples.json"
+output = path / ("tatoeba-examples-de.json" if german else "tatoeba-examples.json")
 output.write_text("{\n" + ",\n".join(f"{json.dumps(key, ensure_ascii=False)}:{json.dumps(pairs, ensure_ascii=False)}" for key, pairs in sorted(result.items())) + "\n}\n", encoding="utf-8")
 print(f"{len(result)} example keys out of {len(terms)} dictionary keys")
-for name in ("rus.tsv.bz2", "eng.tsv.bz2", "links.tar.bz2"):
+for name in (target_file, "eng.tsv.bz2", "links.tar.bz2"):
     with (directory / name).open("rb") as source:
         print(f"{hashlib.file_digest(source, 'sha256').hexdigest()}  {name}")

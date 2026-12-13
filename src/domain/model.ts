@@ -156,7 +156,9 @@ export interface Settings {
   dailyMinutes?: number;
   allowances?: Record<string, number>;
   dictionaryEnriched?: boolean;
+  germanDictionaryEnriched?: boolean;
   recentSearches?: string[];
+  recentGermanSearches?: string[];
   proficiency?: 'auto' | 'A0' | 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
   exampleHighlights?: boolean;
   recentExamples?: Record<string, string[]>;
