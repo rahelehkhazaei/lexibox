@@ -127,7 +127,7 @@ describe('backup and library operations', () => {
     const selection = new Set([a.entries[0].id]);
     const contents = exportBackup(a, selection);
     const file = JSON.parse(contents);
-    expect(file).toMatchObject({ version: 2, statistics: { correctAttempts: 1, incorrectAttempts: 0, firstAttemptAccuracy: 1 } });
+    expect(file).toMatchObject({ version: 3, statistics: { correctAttempts: 1, incorrectAttempts: 0, firstAttemptAccuracy: 1 } });
     expect(restoreBackup(contents)).toMatchObject({ entries: [a.entries[0]], reviews: a.reviews, history: a.history, session: null });
     file.data.reviews[0].entryId = 'nonexistent';
     expect(() => restoreBackup(JSON.stringify(file))).toThrow('invalid references');

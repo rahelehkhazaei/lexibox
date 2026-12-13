@@ -1,2 +1,3 @@
 android/gradlew.bat text eol=crlf
 public/dictionary/tatoeba-examples.json linguist-generated=true
+public/dictionary/openrussian.json linguist-generated=true

@@ -5,8 +5,8 @@ import { reviewKey } from './domain/model';
 import { emptyLibrary, migrateStarterLibrary } from './domain/library';
 import { readData } from './domain/transfer';
 
-type Table = 'entries' | 'collections' | 'reviews' | 'history' | 'study';
-type Row = { id: string; value: Data[Table][number] };
+type Table = 'entries' | 'collections' | 'reviews' | 'history' | 'study' | 'activity';
+type Row = { id: string; value: NonNullable<Data[Table]>[number] };
 type Change = { put: Row[]; remove: string[] };
 type Patch = { replace?: boolean; tables: Partial<Record<Table, Change>>; settings?: Data['settings']; session?: Data['session'] };
 
@@ -29,6 +29,7 @@ interface ReminderPlugin {
 
 interface AppearancePlugin {
   set(options: { theme: Settings['theme'] }): Promise<{ dark: boolean }>;
+  addListener(event: 'foregroundChanged', listener: (event: { active: boolean }) => void): Promise<PluginListenerHandle>;
   addListener(event: 'appearanceChanged', listener: (event: { dark: boolean }) => void): Promise<PluginListenerHandle>;
 }
 
@@ -40,13 +41,13 @@ export const isAndroid = Capacitor.getPlatform() === 'android';
 
 function changed(previous: Data | undefined, next: Data): Patch {
   const patch: Patch = { tables: {} };
-  const names: Table[] = ['entries', 'collections', 'reviews', 'history', 'study'];
+  const names: Table[] = ['entries', 'collections', 'reviews', 'history', 'study', 'activity'];
   for (const name of names) {
-    const rows = (items: Data[Table]) => items.map((value) => ({
+    const rows = (items: NonNullable<Data[Table]>) => items.map((value) => ({
       id: 'box' in value ? reviewKey(value.entryId, value.mode) : value.id, value,
     }));
     const old = new Map(rows(previous?.[name] ?? []).map((row) => [row.id, row.value]));
-    const all = rows(next[name]);
+    const all = rows(next[name] ?? []);
     const currentIds = new Set(all.map(({ id }) => id));
     const put = all.filter(({ id, value }) => {
       const prior = old.get(id);

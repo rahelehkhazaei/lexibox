@@ -48,15 +48,15 @@ it('creates and edits vocabulary, starts a practice session, and persists feedba
   const vocabularyRow = await screen.findByRole('button', { name: /книга book/ });
   await user.click(vocabularyRow);
   const examples = await screen.findByRole('region', { name: 'Example sentences' });
-  expect(await within(examples).findByText('Эта книга на столе.')).toBeTruthy();
+  expect(await within(examples).findByText('This book is on the table.')).toBeTruthy();
   await user.click(screen.getByRole('button', { name: 'Add your own example' }));
   const example = await screen.findByLabelText('Examples');
   await user.type(example, 'Я читаю книгу. | I’m reading a book.');
   await user.type(screen.getByLabelText('English meanings'), ' | volume');
   await user.click(screen.getByRole('button', { name: 'Save entry' }));
   expect(await screen.findByText('book · volume')).toBeTruthy();
-  expect(await screen.findByText('Я читаю книгу.')).toBeTruthy();
-  expect(screen.queryByText('Эта книга на столе.')).toBeNull();
+  expect(await screen.findByText('I’m reading a book.')).toBeTruthy();
+  expect(screen.queryByText('This book is on the table.')).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Open practice' }));
   await user.click(screen.getByRole('button', { name: 'Start practice' }));
   const input = await screen.findByRole('textbox', { name: 'Your answer' });

@@ -297,3 +297,77 @@ details > p { margin: 4px 0 10px; }
 .editor-details > .fields-grid + .fields-grid { margin-top: 10px; }
 .editor-actions { margin-block: 3px; }
 .session-top { text-align: left; }
+
+:root {
+  --dictionary-ink: #254a45;
+  --dictionary-accent: #28665a;
+  --dictionary-highlight: #d7eddf;
+  --dictionary-rule: #cddbd6;
+}
+:root[data-theme="dark"] {
+  --dictionary-ink: #caf0df;
+  --dictionary-accent: #94d9bf;
+  --dictionary-highlight: #304d42;
+  --dictionary-rule: #3e554e;
+}
+.dictionary-page { display: grid; gap: 12px; }
+.dictionary-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-block: 4px; }
+.dictionary-heading h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 500; letter-spacing: -.025em; color: var(--dictionary-ink); }
+.dictionary-heading p, .dictionary-meta { color: var(--muted); font-size: .79rem; }
+.dictionary-search { display: flex; gap: 8px; align-items: stretch; position: relative; }
+.dictionary-search .search-field { border-radius: 9px; border-color: var(--dictionary-rule); min-width: 0; }
+.dictionary-search .search-field input { min-width: 0; }
+.dictionary-clear { min-width: 34px; min-height: 36px; border: 0; background: transparent; color: var(--muted); flex-shrink: 0; display: grid; place-items: center; }
+.dictionary-empty { color: var(--muted); padding-block: 14px; }
+.dictionary-empty .text-button { display: inline; padding: 1px 3px; min-height: 0; }
+.dictionary-empty h2 { font-size: 1rem; }
+.dictionary-results { padding: 0; margin: 0; list-style: none; border-top: 1px solid var(--dictionary-rule); }
+.dictionary-results li { display: grid; grid-template-columns: 38px minmax(0, 1fr) 40px; gap: 9px; align-items: center; border-bottom: 1px solid var(--dictionary-rule); }
+.dictionary-results .icon-button { min-width: 38px; width: 38px; min-height: 42px; border: 0; background: transparent; }
+.dictionary-save[aria-pressed="true"], .dictionary-word-audio { color: var(--dictionary-accent); }
+.dictionary-result { display: grid; min-width: 0; gap: 2px; padding: 9px 0 10px; text-align: left; background: transparent; border: 0; color: var(--text); overflow-wrap: anywhere; }
+.dictionary-result strong { color: var(--dictionary-ink); font-size: 1.18rem; font-weight: 720; line-height: 1.22; }
+.dictionary-result > span:last-child { font-size: .91rem; }
+.dictionary-article { display: grid; gap: 14px; }
+.dictionary-article > header { display: grid; gap: 8px; padding-block: 6px 12px; border-bottom: 1px solid var(--dictionary-rule); }
+.dictionary-article h1 { color: var(--dictionary-ink); font-weight: 630; font-size: clamp(2rem, 8vw, 3rem); overflow-wrap: anywhere; min-width: 0; }
+.dictionary-article .dictionary-save { flex-shrink: 0; }
+.dictionary-form { color: var(--dictionary-accent); font-size: .86rem; }
+.dictionary-senses { display: grid; gap: 12px; list-style-position: outside; margin: 0; padding: 0 0 0 1.5rem; }
+.dictionary-senses > li { padding-bottom: 12px; border-bottom: 1px solid var(--dictionary-rule); }
+.dictionary-senses > li::marker { color: var(--dictionary-accent); font-variant-numeric: tabular-nums; }
+.sense-content { display: grid; gap: 8px; }
+.sense-content h2 { font-size: 1.01rem; }
+.sense-content .text-button { justify-self: start; min-height: 36px; }
+.dictionary-other { display: grid; gap: 8px; }
+.dictionary-other h2 { font-size: .93rem; }
+.dictionary-grammar { border-top: 1px solid var(--dictionary-rule); }
+.dictionary-forms { display: grid; gap: 5px 16px; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); margin: 0; }
+.dictionary-forms div { padding: 6px 0; border-bottom: 1px solid var(--dictionary-rule); }
+.dictionary-forms dt { color: var(--muted); font-size: .72rem; }
+.dictionary-forms dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.cyrillic-keyboard { display: grid; gap: 3px; }
+.cyrillic-keyboard div { display: flex; justify-content: center; gap: 3px; }
+.cyrillic-keyboard button { flex: 1; display: grid; place-items: center; min-width: 0; min-height: 40px; padding: 2px 0; border: 1px solid var(--dictionary-rule); background: var(--surface); color: var(--text); border-radius: 5px; }
+.cyrillic-keyboard .keyboard-space { flex: 5; }
+.cyrillic-keyboard button:last-child:has(svg) { flex: 1; }
+.sentence-token { color: inherit; background: transparent; border: 0; padding: 1px 0; font: inherit; border-radius: 3px; text-decoration: underline dotted var(--dictionary-rule); text-underline-offset: 3px; }
+.target-token { color: var(--dictionary-ink); background: var(--dictionary-highlight); }
+.mastered-token { color: var(--dictionary-accent); }
+.known-token { text-decoration-color: var(--dictionary-accent); }
+.example-audio { display: flex; flex-direction: column; flex-shrink: 0; align-items: center; }
+.example-audio .text-button { min-height: 34px; font-size: .72rem; }
+.practice-page { display: contents; }
+.practice-page[hidden] { display: none; }
+.activity-section { display: grid; gap: 10px; border-bottom: 1px solid var(--line); padding-block: 6px 14px; }
+.activity-metrics { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 18px; margin: 0; }
+.activity-metrics div { padding: 8px 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 3px 10px; }
+.activity-metrics dt { color: var(--muted); font-size: .82rem; }
+.activity-metrics dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.activity-chart { height: 110px; display: grid; grid-template-columns: repeat(var(--columns), minmax(0,1fr)); gap: 3px; padding-bottom: 18px; }
+.activity-chart > div { position: relative; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--dictionary-rule); }
+.activity-chart i { width: min(80%, 34px); background: var(--dictionary-accent); border-radius: 3px 3px 0 0; }
+.activity-chart small { position: absolute; bottom: -17px; color: var(--muted); font-size: .62rem; }
+.audio-status { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: .83rem; }
+.audio-status .text-button { min-height: 32px; }
+.saved-discovery { margin-bottom: 10px; }

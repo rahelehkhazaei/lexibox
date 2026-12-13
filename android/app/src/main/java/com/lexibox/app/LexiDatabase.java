@@ -10,8 +10,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 final class LexiDatabase extends SQLiteOpenHelper {
-    static final int VERSION = 2;
-    static final String[] TABLES = {"entries", "collections", "reviews", "history", "study"};
+    static final int VERSION = 3;
+    static final String[] TABLES = {"entries", "collections", "reviews", "history", "study", "activity"};
 
     LexiDatabase(Context context) {
         this(context, "lexibox.db");
@@ -39,6 +39,7 @@ final class LexiDatabase extends SQLiteOpenHelper {
             db.execSQL("INSERT INTO session SELECT 'current', payload FROM meta WHERE id = 'session' AND payload != 'null'");
             db.execSQL("DELETE FROM meta WHERE id = 'session'");
         }
+        if (from < 3 && to >= 3) createRecords(db, "activity");
     }
 
     private static void createRecords(SQLiteDatabase db, String table) {

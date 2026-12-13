@@ -22,11 +22,11 @@ it('provides original examples for beginner phrases without loading the dictiona
 
 it('loads the bundled direct translations with attributable sources', async () => {
   const raw = await readFile(new URL('../public/dictionary/tatoeba-examples.json', import.meta.url), 'utf8');
-  const bundled = JSON.parse(raw) as Record<string, [string, string, number, string, number, string]>;
+  const bundled = JSON.parse(raw) as Record<string, [string, string, number, string, number, string][]>;
   const entries = Object.entries(bundled);
-  expect(entries.length).toBeGreaterThan(3500);
-  expect(entries.every(([key, [russian, english, ruId, ruAuthor, enId, enAuthor]]) =>
-    ` ${exampleKey('ru', russian)} `.includes(` ${key} `) && english && ruId > 0 && ruAuthor && enId > 0 && enAuthor)).toBe(true);
+  expect(entries.length).toBeGreaterThan(9000);
+  expect(entries.every(([key, pairs]) => pairs.length > 0 && pairs.every(([russian, english, ruId, ruAuthor, enId, enAuthor]) =>
+    ` ${exampleKey('ru', russian)} `.includes(` ${key} `) && english && ruId > 0 && ruAuthor && enId > 0 && enAuthor))).toBe(true);
   vi.stubGlobal('fetch', vi.fn(async () => new Response(raw)));
   const example = await offlineExample('окно');
   expect(example?.text).toMatch(/окно/iu);

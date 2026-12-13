@@ -58,7 +58,7 @@ for sentence_id, text, author in sentences("rus.tsv.bz2"):
     for key in keys:
         choices = candidates[key]
         item = (score, -sentence_id, text, author)
-        if len(choices) < 30:
+        if len(choices) < 22:
             heapq.heappush(choices, item)
         elif item > choices[0]:
             heapq.heapreplace(choices, item)
@@ -95,11 +95,18 @@ for key, choices in candidates.items():
             pairs.append((score + min(match, 2) * 12 - abs(len(text) - len(translation)) / 20,
                           russian_id, text, author, english_id, translation, translator))
     if pairs:
-        _, ru_id, text, author, en_id, translation, translator = max(pairs)
-        result[key] = [text, translation, ru_id, author, en_id, translator]
+        seen = set()
+        result[key] = []
+        for _, ru_id, text, author, en_id, translation, translator in sorted(pairs, reverse=True):
+            if ru_id in seen:
+                continue
+            seen.add(ru_id)
+            result[key].append([text, translation, ru_id, author, en_id, translator])
+            if len(result[key]) == 5:
+                break
 
 output = path / "tatoeba-examples.json"
-output.write_text(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=1) + "\n", encoding="utf-8")
+output.write_text("{\n" + ",\n".join(f"{json.dumps(key, ensure_ascii=False)}:{json.dumps(pairs, ensure_ascii=False)}" for key, pairs in sorted(result.items())) + "\n}\n", encoding="utf-8")
 print(f"{len(result)} example keys out of {len(terms)} dictionary keys")
 for name in ("rus.tsv.bz2", "eng.tsv.bz2", "links.tar.bz2"):
     with (directory / name).open("rb") as source:

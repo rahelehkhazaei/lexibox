@@ -1,3 +1,4 @@
+import { addActivity } from './study';
 import { acceptedAnswers, evaluate, isTargetAnswer, normalize } from './answers';
 import { isDue, priority, schedule } from './leitner';
 import type { AttemptEvent, Data, Entry, Mode, Session, SessionConfig, Stamp } from './model';
@@ -22,7 +23,7 @@ export function candidates(data: Data, config: SessionConfig, today: string, ran
   const reviews = new Map(data.reviews.map((review) => [reviewKey(review.entryId, review.mode), review]));
   const state = (entry: Entry) => reviews.get(reviewKey(entry.id, config.mode));
   return data.entries.filter((entry) => {
-    if (entry.language !== config.language || !compatible(entry, config.mode)) return false;
+    if (entry.archived || entry.language !== config.language || !compatible(entry, config.mode)) return false;
     if (config.scope === 'collection') return Boolean(config.collectionId) && entry.collectionId === config.collectionId;
     if (config.scope === 'due') return isDue(state(entry), today);
     if (config.scope === 'difficult') return entry.difficulty === 'advanced' || (state(entry)?.lapses ?? 0) > 0;
@@ -38,7 +39,7 @@ export function startSession(data: Data, config: SessionConfig, stamp: Stamp): D
   const entries = candidates(data, config, stamp.day);
   if (!entries.length) return data;
   return {
-    ...data,
+    ...addActivity(data, stamp.day, 'practice', 0, 1),
     session: {
       id: crypto.randomUUID(), config, queue: entries.map(({ id }) => ({ entryId: id, retry: false })),
       cursor: 0, attempt: null, input: '', grade: 'good', first: {}, status: 'active', startedAt: stamp.at,

@@ -18,11 +18,11 @@ import { AudioButton, Empty, SectionHeader } from './shared';
 import type { Commit, Speak } from './shared';
 
 type VocabularyProps = {
-  data: Data; commit: Commit; speak: Speak; editId: string | null; setEditId: (id: string | null) => void; busy: boolean;
+  data: Data; commit: Commit; speak: Speak; editId: string | null; setEditId: (id: string | null) => void; busy: boolean; findWord?: () => void;
   transfer: TransferView | null; setTransfer: (value: TransferView | null) => void;
 };
 
-export function Vocabulary({ data, commit, speak, editId, setEditId, busy, transfer, setTransfer }: VocabularyProps) {
+export function Vocabulary({ data, commit, speak, editId, setEditId, busy, transfer, setTransfer, findWord }: VocabularyProps) {
   const confirm = useConfirmation();
   const language = data.settings.language;
   const [query, setQuery] = useState('');
@@ -41,7 +41,7 @@ export function Vocabulary({ data, commit, speak, editId, setEditId, busy, trans
 
   const collections = data.collections.filter((item) => item.language === language);
   const activeCategory = collections.some((item) => item.id === category) ? category : '';
-  const vocab = data.entries.filter((item) => item.language === language);
+  const vocab = data.entries.filter((item) => !item.archived && item.language === language);
   const tags = [...new Set(vocab.flatMap((item) => item.tags))].sort();
   const activeTag = tags.includes(tag) ? tag : '';
   const boxIds = matchBox(data, box, mode);
@@ -77,14 +77,15 @@ export function Vocabulary({ data, commit, speak, editId, setEditId, busy, trans
     <SectionHeader title="Vocabulary" description="0 words and phrases" />
     <Empty title="Your vocabulary is empty">
       <p>Add your first word or bring in a list you already use.</p>
-      <LibraryEmptyActions add={() => setEditId('new')} open={setTransfer} />
+      {findWord && <button className="button primary saved-discovery" onClick={findWord}>Search dictionary</button>}
+      <LibraryEmptyActions add={() => setEditId('new')} open={setTransfer} quiet={Boolean(findWord)} />
     </Empty>
     {!!data.entries.length && <button className="button secondary" onClick={() => setTransfer({ kind: 'export' })}><Download size={17} /> Export all languages</button>}
   </>;
 
   return <>
     <SectionHeader title="Vocabulary" description={`${entries.length} of ${vocab.length} words and phrases`}>
-      <button className="button primary" onClick={() => setEditId('new')}><Plus size={19} /> Add Word</button>
+      <button className="button primary" onClick={findWord ?? (() => setEditId('new'))}><Plus size={19} /> {findWord ? 'Find words' : 'Add Word'}</button>
     </SectionHeader>
     <div className="vocab-controls">
       <label className="search-field"><Search size={20} /><input value={query} onChange={(event) => { setQuery(event.target.value); setVisible(50); }}
@@ -95,6 +96,7 @@ export function Vocabulary({ data, commit, speak, editId, setEditId, busy, trans
     <details className="panel panel-pad library-filters">
       <summary>Manage vocabulary</summary>
       <div className="action-row">
+        {findWord && <button className="button secondary" onClick={() => setEditId('new')}><Plus size={17} /> Add manually</button>}
         <button className="button secondary" onClick={() => setTransfer({ kind: 'import' })}><FileUp size={17} /> Import Words</button>
         <button className="button secondary" onClick={() => setTransfer({ kind: 'export' })}><Download size={17} /> Export</button>
         <button className="button secondary" aria-pressed={selecting} onClick={() => {
@@ -181,7 +183,7 @@ function WordDetail({ entry, speak, close, edit }: { entry: Entry; speak: Speak;
         <AudioButton onClick={() => speak(entry.language, entry.spelling)}>Pronounce</AudioButton>
         <AudioButton onClick={() => speak(entry.language, entry.spelling, true)}>Slow</AudioButton>
       </div>
-      <EntryExamples {...{ speak }} language={entry.language} spelling={entry.spelling} examples={entry.examples}
+      <EntryExamples {...{ speak }} language={entry.language} spelling={entry.spelling} examples={entry.examples} meanings={entry.meanings}
         emptyText="An example isn’t available for this word." action={!entry.examples.length
           ? <button className="text-button" onClick={() => edit(true)}>Add your own example</button> : undefined} />
       {(entry.ipa || grammar || entry.inflections || entry.tags.length || entry.notes || entry.source.name) &&
@@ -197,9 +199,9 @@ function WordDetail({ entry, speak, close, edit }: { entry: Entry; speak: Speak;
   </>;
 }
 
-export function LibraryEmptyActions({ add, open }: { add: () => void; open: (view: TransferView) => void }) {
+export function LibraryEmptyActions({ add, open, quiet }: { add: () => void; open: (view: TransferView) => void; quiet?: boolean }) {
   return <div className="action-row library-empty-actions">
-    <button className="button primary" onClick={add}><Plus size={17} /> Add Word</button>
+    <button className={quiet ? 'button secondary' : 'button primary'} onClick={add}><Plus size={17} /> Add Word</button>
     <button className="button secondary" onClick={() => open({ kind: 'import' })}><FileUp size={17} /> Import Words</button>
     <button className="button secondary" onClick={() => open({ kind: 'template' })}><Download size={17} /> Download Import Template</button>
   </div>;

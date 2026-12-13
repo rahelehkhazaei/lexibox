@@ -8,7 +8,7 @@ from pathlib import Path
 
 source = Path(sys.argv[1])
 output = Path("public/dictionary/openrussian.json")
-groups = {"nouns": ("noun", 1800), "verbs": ("verb", 900), "adjectives": ("adjective", 800), "others": ("", 400)}
+groups = {"nouns": ("noun", 5500), "verbs": ("verb", 3100), "adjectives": ("adjective", 2850), "others": ("", 1600)}
 fields = {
     "sg_nom": "Nominative singular", "sg_gen": "Genitive singular", "sg_dat": "Dative singular",
     "sg_acc": "Accusative singular", "sg_inst": "Instrumental singular", "sg_prep": "Prepositional singular",
@@ -43,7 +43,13 @@ for table, (part, limit) in groups.items():
                 continue
             meanings = list(dict.fromkeys(item.strip() for item in re.split(r";|,(?![^()]*\))", translations) if item.strip()))
             # Preserve explanatory commas inside parentheses.
+            senses = [
+                [piece.strip() for piece in re.split(r",(?=[^()]*(?:\(|$))", group) if piece.strip()]
+                for group in translations.split(";") if group.strip()
+            ]
             item = {"spelling": word, "meanings": meanings}
+            if len(senses) > 1:
+                item["senses"] = senses
             for field, value in {
                 "stressed": stress(row.get("accented") or ""),
                 "partOfSpeech": part,

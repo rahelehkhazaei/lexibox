@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { evaluate, normalize } from '../src/domain/answers';
 import { addDays, daysBetween, localDay, promotionDayPassed, studyStamp } from '../src/domain/dates';
 import { intervals, schedule } from '../src/domain/leitner';
-import type { AttemptEvent, Data, Mode, ReviewState, SessionConfig } from '../src/domain/model';
+import type { AttemptEvent, Mode, ReviewState, SessionConfig } from '../src/domain/model';
 import { candidates, closeSession, contextPosition, correctRejection, currentEntry, next, promptFor, startSession, submit } from '../src/domain/session';
 import { initialData } from './fixtures/starter';
-import { addStudyTime, allowance } from '../src/domain/study';
+import { addActivity, activityStats } from '../src/domain/study';
 import { exportBackup, restoreBackup } from '../src/domain/transfer';
 
 const stamp = studyStamp(new Date('2026-03-07T17:00:00Z'), 'America/New_York');
@@ -178,13 +178,9 @@ describe('adaptive dates and Leitner', () => {
     expect(promotionDayPassed(yesterday, stamp)).toBe(false);
   });
 
-  it('respects the Russian allowance and the overall daily limit', () => {
-    const empty = fresh();
-    expect(allowance(empty, stamp.day, 'ru').remaining).toBe(480);
-    const data: Data = { ...empty, settings: { ...empty.settings, allowances: { ru: 8, de: 45 } } };
-    const used = addStudyTime(data, stamp, 'de', 44 * 60);
-    const capped = addStudyTime(used, stamp, 'ru', 120);
-    expect(allowance(capped, stamp.day, 'ru')).toMatchObject({ used: 60, target: 480, remaining: 0 });
-    expect(allowance(capped, addDays(stamp.day, 1), 'ru').remaining).toBe(480);
+  it('records arbitrary practice time without capping activity', () => {
+    const data = addActivity(fresh(), stamp.day, 'practice', 44 * 60, 1);
+    const used = addActivity(data, stamp.day, 'practice', 120, 1);
+    expect(activityStats(used, stamp.day, stamp.day)).toMatchObject({ practice: 2760, sessions: 2 });
   });
 });

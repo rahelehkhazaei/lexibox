@@ -16,6 +16,8 @@ export interface Source {
 
 export interface Entry {
   id: string;
+  lexicalId?: string;
+  archived?: boolean;
   language: string;
   spelling: string;
   stressed: string;
@@ -134,6 +136,15 @@ export interface StudyTime {
   seconds: number;
 }
 
+export const activitySections = ['dictionary', 'practice', 'saved', 'other'] as const;
+export type ActivitySection = typeof activitySections[number];
+export interface ActivityDay {
+  id: string;
+  day: string;
+  section: ActivitySection;
+  seconds: number;
+  sessions: number;
+}
 export interface Settings {
   theme: 'light' | 'dark' | 'system';
   starterCleanupDone?: boolean;
@@ -142,8 +153,13 @@ export interface Settings {
   strictYo: boolean;
   rate: number;
   autoplay: boolean;
-  dailyMinutes: number;
-  allowances: Record<string, number>;
+  dailyMinutes?: number;
+  allowances?: Record<string, number>;
+  dictionaryEnriched?: boolean;
+  recentSearches?: string[];
+  proficiency?: 'auto' | 'A0' | 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+  exampleHighlights?: boolean;
+  recentExamples?: Record<string, string[]>;
   reminder: { enabled: boolean; time: string };
 }
 
@@ -153,6 +169,7 @@ export interface Data {
   reviews: ReviewState[];
   history: HistoryEvent[];
   study: StudyTime[];
+  activity?: ActivityDay[];
   settings: Settings;
   session: Session | null;
 }
@@ -161,8 +178,7 @@ export function defaultSettings(): Settings {
   return {
     theme: 'system', starterCleanupDone: true, language: 'ru',
     languages: [{ code: 'ru', name: 'Russian' }, { code: 'de', name: 'German' }],
-    strictYo: false, rate: 1, autoplay: true, dailyMinutes: 45,
-    allowances: { ru: 8, de: 8 }, reminder: { enabled: false, time: '19:00' },
+    strictYo: false, rate: 1, autoplay: true, reminder: { enabled: false, time: '19:00' },
   };
 }
 

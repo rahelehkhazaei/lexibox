@@ -86,9 +86,14 @@ export function mergeBackup(local: Data, incoming: Data): Data {
   for (const item of incoming.study) {
     if (item.seconds > (study.get(item.id)?.seconds ?? 0)) study.set(item.id, item);
   }
+  const activity = new Map((local.activity ?? []).map((item) => [item.id, item]));
+  for (const item of incoming.activity ?? []) {
+    const current = activity.get(item.id);
+    activity.set(item.id, current ? { ...current, seconds: Math.max(current.seconds, item.seconds), sessions: Math.max(current.sessions, item.sessions) } : item);
+  }
   return {
     ...local, entries: [...entries.values()], collections: [...collections.values()], reviews: [...reviews.values()],
-    history: [...history.values()], study: [...study.values()],
+    history: [...history.values()], study: [...study.values()], ...(local.activity || incoming.activity ? { activity: [...activity.values()] } : {}),
     settings: { ...local.settings, languages, starterCleanupDone: true },
   };
 }

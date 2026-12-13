@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { studyStamp } from '../domain/dates';
 import type { Data, Grade, Mode, Scope, SessionConfig } from '../domain/model';
 import { candidates, closeSession, contextPosition, correctRejection, currentEntry, expected, next, promptFor, startSession, submit } from '../domain/session';
-import { allowance } from '../domain/study';
 import { phoneticsFor } from '../domain/phonetics';
 import { isAndroid } from '../native';
 import { useConfirmation } from './Confirmation';
@@ -17,9 +16,9 @@ const scopes: { value: Scope; label: string }[] = [
 ];
 const grades: Grade[] = ['again', 'hard', 'good', 'easy'];
 
-export function Practice({ data, day, mode, setMode, commit, speak, sessionVisible, setSessionVisible, busy, addWord }: {
+export function Practice({ data, day, mode, setMode, commit, speak, sessionVisible, setSessionVisible, busy, addWord, openDictionary }: {
   data: Data; day: string; mode: Mode; setMode: (mode: Mode) => void; commit: Commit; speak: Speak;
-  sessionVisible: boolean; setSessionVisible: (value: boolean) => void; busy: boolean; addWord?: () => void;
+  sessionVisible: boolean; setSessionVisible: (value: boolean) => void; busy: boolean; addWord?: () => void; openDictionary?: () => void;
 }) {
   const confirm = useConfirmation();
   const [scope, setScope] = useState<Scope>('due');
@@ -31,26 +30,24 @@ export function Practice({ data, day, mode, setMode, commit, speak, sessionVisib
   const config: SessionConfig = { mode, scope, language, collectionId, shuffle };
   const collections = data.collections.filter((item) => item.language === language);
   const available = candidates(data, config, day).length;
-  const limit = !allowance(data, day, language).remaining;
-  const sessionLimit = session ? !allowance(data, day, session.config.language).remaining : false;
   const resume = async () => {
     if (session?.status === 'paused') await commit((current) => current.session ? { ...current, session: { ...current.session, status: 'active' } } : current);
     setSessionVisible(true);
   };
   if (session && sessionVisible) return <PracticeSession key={session.id} {...{ data, commit, speak, day, busy }}
-    limit={sessionLimit} goBack={() => setSessionVisible(false)} />;
-  if ((!session || session.status === 'complete') && !data.entries.some((entry) => entry.language === language)) return <>
+    openDictionary={openDictionary} goBack={() => setSessionVisible(false)} />;
+  if ((!session || session.status === 'complete') && !data.entries.some((entry) => !entry.archived && entry.language === language)) return <>
     <SectionHeader title="Practice" />
     <Empty title="Practice starts with a word">
-      <p>Add a word to your vocabulary to start a session.</p>
-      {addWord && <button className="button primary" onClick={addWord}>Add Word</button>}
+      <p>Save a word from the dictionary to start a session.</p>
+      {addWord && <button className="button primary" onClick={addWord}>Find a word</button>}
     </Empty>
   </>;
   return <>
     <SectionHeader title="Practice" />
     {session && session.status !== 'complete' && <div className="panel resume-panel">
       <div><h2>Session in progress</h2><p>{session.cursor} of {session.queue.length} questions completed</p></div>
-      <button className="button secondary" onClick={() => void resume()} disabled={busy || (sessionLimit && !session.attempt)}><Play size={16} /> Resume</button>
+      <button className="button secondary" onClick={() => void resume()} disabled={busy}><Play size={16} /> Resume</button>
       <button className="button text-button" onClick={() => void commit((current) => closeSession(current, studyStamp()))} disabled={busy}>End</button>
     </div>}
     <section className="panel panel-pad practice-setup">
@@ -67,12 +64,12 @@ export function Practice({ data, day, mode, setMode, commit, speak, sessionVisib
         <label className="checkbox"><input type="checkbox" checked={shuffle} onChange={(event) => setShuffle(event.target.checked)} /><Shuffle size={15} /> Shuffle</label>
       </details>
       <div className="section-line start-line">
-        <p role="status">{limit ? 'Daily study allowance reached.' : `${available} eligible ${available === 1 ? 'entry' : 'entries'}`}</p>
-        <button className="button primary" disabled={!available || limit || busy} onClick={async () => {
+        <p role="status">{available} {available === 1 ? 'word' : 'words'} ready</p>
+        <button className="button primary" disabled={!available || busy} onClick={async () => {
           if (session && session.status !== 'complete' && !await confirm({ title: 'Start a new session?', message: 'Your saved session will end. Its submitted reviews stay in your history.', action: 'Start practice' })) return;
           const saved = await commit((current) => {
             const stamp = studyStamp();
-            if (!allowance(current, stamp.day, config.language).remaining || !candidates(current, config, stamp.day).length) return current;
+            if (!candidates(current, config, stamp.day).length) return current;
             return startSession(closeSession(current, stamp), config, stamp);
           });
           if (saved?.session) setSessionVisible(true);
@@ -82,8 +79,8 @@ export function Practice({ data, day, mode, setMode, commit, speak, sessionVisib
   </>;
 }
 
-function PracticeSession({ data, commit, speak, day, busy, limit, goBack }: {
-  data: Data; commit: Commit; speak: Speak; day: string; busy: boolean; limit: boolean; goBack: () => void;
+function PracticeSession({ data, commit, speak, day, busy, openDictionary, goBack }: {
+  data: Data; commit: Commit; speak: Speak; day: string; busy: boolean; openDictionary?: () => void; goBack: () => void;
 }) {
   const confirm = useConfirmation();
   const session = data.session!;
@@ -130,10 +127,9 @@ function PracticeSession({ data, commit, speak, day, busy, limit, goBack }: {
     if (await commit((current) => closeSession(current, studyStamp()))) goBack();
   };
   const restart = async () => {
-    if (limit || !await confirm({ title: 'Restart practice?', message: 'Start again with your current vocabulary and review schedule.', action: 'Restart' })) return;
+    if (!await confirm({ title: 'Restart practice?', message: 'Start again with your current vocabulary and review schedule.', action: 'Restart' })) return;
     await commit((current) => {
       const stamp = studyStamp();
-      if (!allowance(current, stamp.day, config.language).remaining) return current;
       const settled = closeSession(current, stamp);
       if (!candidates(settled, config, stamp.day).length) return { ...settled, session: { ...session, status: 'complete', cursor: session.queue.length, attempt: null } };
       return startSession(settled, config, stamp);
@@ -144,7 +140,7 @@ function PracticeSession({ data, commit, speak, day, busy, limit, goBack }: {
     <Empty title={accuracy === '—' ? 'Session finished' : `${accuracy} first-attempt accuracy`}>
       <p>{first.length} words and phrases assessed. Review results have been saved.</p>
       <div className="action-row"><button className="button primary" onClick={goBack}>Back to practice</button>
-        <button className="button secondary" onClick={() => void restart()} disabled={busy || limit}><RotateCcw size={16} /> Restart</button></div>
+        <button className="button secondary" onClick={() => void restart()} disabled={busy}><RotateCcw size={16} /> Restart</button></div>
     </Empty>
   </>;
 
@@ -164,10 +160,12 @@ function PracticeSession({ data, commit, speak, day, busy, limit, goBack }: {
   return <>
     <div className="session-top">
       <div><strong>{modeName(config.mode, name)}</strong><span>Question {session.cursor + 1} of {session.queue.length}</span></div>
+      <div className="action-row">
+      {openDictionary && <button className="button secondary" onClick={openDictionary}>Dictionary</button>}
       <button className="icon-button" title="Pause session" aria-label="Pause session" onClick={() => void pause()} disabled={busy}><Pause size={19} /></button>
+      </div>
     </div>
     <progress className="session-progress" max={session.queue.length} value={session.cursor} aria-label="Session progress" />
-    {limit && <p className="inline-notice" role="status">Daily study allowance reached. You can finish reviewing any answer you’ve already submitted.</p>}
     {!attempt && <section className="panel question-card">
       <p className="question-instruction">{prompt.instruction}</p>
       <h1 tabIndex={-1} ref={questionRef} lang={prompt.audio || config.mode === 'production' || config.mode === 'context' ? 'en' : question.language}>{prompt.prompt}</h1>
@@ -179,12 +177,12 @@ function PracticeSession({ data, commit, speak, day, busy, limit, goBack }: {
         }}>Play slowly</AudioButton>
       </div>}
       {prompt.audio && !isAndroid && <p className="muted small">Listening prompts use Android’s text-to-speech engine.</p>}
-      <form onSubmit={(event) => { event.preventDefault(); if (!busy && !limit && typed.trim()) void answer(false); }}>
+      <form onSubmit={(event) => { event.preventDefault(); if (!busy && typed.trim()) void answer(false); }}>
         <label className="field">Your answer<input ref={inputRef} value={typed} onChange={(event) => { draft.current = event.target.value; setTyped(draft.current); }}
-          placeholder="Type your answer" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" maxLength={1000} disabled={limit} /></label>
+          placeholder="Type your answer" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" maxLength={1000}  /></label>
         <div className="action-row">
-          <button className="button primary" disabled={!typed.trim() || busy || limit || (prompt.audio && !isAndroid)}><Check size={18} /> Check answer</button>
-          <button type="button" className="button secondary" disabled={busy || limit} onClick={() => void answer(true)}><CircleHelp size={17} />{config.mode === 'flashcard' ? 'Reveal answer' : 'I don’t know'}</button>
+          <button className="button primary" disabled={!typed.trim() || busy || (prompt.audio && !isAndroid)}><Check size={18} /> Check answer</button>
+          <button type="button" className="button secondary" disabled={busy} onClick={() => void answer(true)}><CircleHelp size={17} />{config.mode === 'flashcard' ? 'Reveal answer' : 'I don’t know'}</button>
         </div>
       </form>
     </section>}
@@ -200,7 +198,8 @@ function PracticeSession({ data, commit, speak, day, busy, limit, goBack }: {
       {phonetics && <p className="muted"><strong>{phonetics.approximate ? 'Approximate phonetics' : 'Phonetics'}</strong> {phonetics.text}</p>}
       <div className="action-row"><AudioButton onClick={() => speak(question.language, question.spelling)}>Pronounce</AudioButton>
         <AudioButton onClick={() => speak(question.language, question.spelling, true)}>Slow</AudioButton></div>
-      <EntryExamples language={question.language} spelling={question.spelling} examples={question.examples} speak={speak} />
+      <EntryExamples key={attempt.id} language={question.language} spelling={question.spelling} examples={question.examples}
+        meanings={question.meanings} speak={speak} reviewNumber={data.history.filter((event) => event.kind === 'attempt' && event.entryId === question.id).length - 1} />
       {attempt.evaluation.correct && <div className="rating"><h3>How well did you recall it?</h3>
         <div className="chips">{grades.map((grade) => <button key={grade} className="chip" aria-pressed={session.grade === grade}
           disabled={busy || (!attempt.evaluation.correct && grade !== 'again')} onClick={() => void commit((current) =>
@@ -229,7 +228,7 @@ function PracticeSession({ data, commit, speak, day, busy, limit, goBack }: {
       </div>
       <BoxStrip boxes={boxes} />
       <div className="action-row session-bottom">
-        <button className="button secondary" disabled={busy || limit} onClick={() => void restart()}><RotateCcw size={16} /> Restart</button>
+        <button className="button secondary" disabled={busy} onClick={() => void restart()}><RotateCcw size={16} /> Restart</button>
         <button className="button secondary" disabled={busy} onClick={() => void end()}><X size={16} /> End session</button>
       </div>
     </details>

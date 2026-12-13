@@ -29,10 +29,11 @@ public class LexiDatabaseTest {
         }
         try (LexiDatabase database = new LexiDatabase(context, filename)) {
             JSONObject data = database.read().getJSONObject("data");
-            assertEquals(2, database.getWritableDatabase().getVersion());
+            assertEquals(3, database.getWritableDatabase().getVersion());
             assertEquals("existing", data.getJSONArray("entries").getJSONObject(0).getString("id"));
             assertEquals(2, data.getJSONObject("session").getInt("cursor"));
             assertEquals(0, data.getJSONArray("study").length());
+            assertEquals(0, data.getJSONArray("activity").length());
         }
     }
 

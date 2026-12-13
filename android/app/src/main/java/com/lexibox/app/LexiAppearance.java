@@ -65,6 +65,14 @@ public class LexiAppearance extends Plugin {
         });
     }
 
+    @Override protected void handleOnPause() {
+        notifyListeners("foregroundChanged", new JSObject().put("active", false));
+    }
+
+    @Override protected void handleOnResume() {
+        notifyListeners("foregroundChanged", new JSObject().put("active", true));
+    }
+
     @Override protected void handleOnConfigurationChanged(Configuration configuration) {
         MainActivity activity = (MainActivity) getActivity();
         boolean dark = apply(activity, preference(activity), configuration);

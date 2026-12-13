@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { normalize } from './answers';
-import { modes, reviewKey } from './model';
+import { activitySections, modes, reviewKey } from './model';
 import type { Data, Entry } from './model';
 
 const text = z.string().max(20_000);
@@ -20,7 +20,7 @@ const entryFields = z.object({
   examples, contexts, source, tags: words, notes: text.default(''), difficulty: z.enum(['beginner', 'intermediate', 'advanced']),
 });
 const entryIdentity = z.object({ id, language: code, collectionId: z.union([id, z.literal('')]), createdAt: iso, updatedAt: iso });
-const fullEntry = entryFields.extend(entryIdentity.shape);
+const fullEntry = entryFields.extend({ ...entryIdentity.shape, lexicalId: id.optional(), archived: z.boolean().optional() });
 export const importedEntry = entryFields.partial().extend({
   ...entryIdentity.partial().shape, spelling, meanings: words.min(1, 'Enter at least one English meaning'),
   englishAlternatives: words.optional(), notes: text.optional(), category: text.trim().optional(),
@@ -55,12 +55,16 @@ const settings = z.object({
   languages: z.array(z.object({ code, name: text.trim().min(1) })).min(1).max(100),
   starterCleanupDone: z.boolean().optional(),
   strictYo: z.boolean(), rate: z.number().min(0.5).max(1.5), autoplay: z.boolean(),
-  dailyMinutes: count.min(1).max(1_440), allowances: z.record(code, count.min(1).max(1_440)),
+  dailyMinutes: count.min(1).max(1_440).optional(), allowances: z.record(code, count.min(1).max(1_440)).optional(),
+  dictionaryEnriched: z.boolean().optional(), recentSearches: z.array(text).max(12).optional(),
+  proficiency: z.enum(['auto','A0','A1','A2','B1','B2','C1','C2']).optional(), exampleHighlights: z.boolean().optional(),
+  recentExamples: z.record(id, z.array(id).max(5)).optional(),
   reminder: z.object({ enabled: z.boolean(), time }),
 });
 const fullData = z.object({
   entries: z.array(fullEntry), collections: z.array(collection), reviews: z.array(review), history: z.array(history),
   study: z.array(z.object({ id, day, language: code, seconds: count.max(86_400) })),
+  activity: z.array(z.object({ id, day, section: z.enum(activitySections), seconds: count, sessions: count })).optional(),
   settings,
   session: z.object({
     id, config: z.object({
@@ -89,6 +93,8 @@ function validateLinks(data: Data): Data {
     || !unique(data.history.map((item) => item.id))
     || !unique(data.reviews.map((item) => reviewKey(item.entryId, item.mode)))
     || !unique(data.study.map((item) => item.id))
+    || !unique((data.activity ?? []).map((item) => item.id))
+    || (data.activity ?? []).some((item) => item.id !== JSON.stringify([item.day, item.section]))
     || data.collections.some((item) => !languages.has(item.language))
     || data.entries.some((item) => !languages.has(item.language) || (item.collectionId && collections.get(item.collectionId)?.language !== item.language))
     || data.reviews.some((item) => !entries.has(item.entryId))
@@ -126,9 +132,9 @@ export function exportBackup(data: Data, entries?: ReadonlySet<string>): string 
     ...data, entries: data.entries.filter((item) => entries.has(item.id)),
     collections: data.collections.filter((item) => data.entries.some((entry) => entries.has(entry.id) && entry.collectionId === item.id)),
     reviews: data.reviews.filter((item) => entries.has(item.entryId)),
-    history: data.history.filter((item) => entries.has(item.entryId)), study: [], session: null,
+    history: data.history.filter((item) => entries.has(item.entryId)), study: [], activity: [], session: null,
   } : data;
-  return JSON.stringify({ format, version: 2, kind: 'backup', data: snapshot, statistics: statistics(snapshot) }, null, 2);
+  return JSON.stringify({ format, version: 3, kind: 'backup', data: snapshot, statistics: statistics(snapshot) }, null, 2);
 }
 
 function statistics(data: Data) {
@@ -156,7 +162,7 @@ function statistics(data: Data) {
     if (entry) apply(entry);
   }
   return {
-    ...accuracy(counts), vocabularyCount: data.entries.length, studySeconds: data.study.reduce((total, item) => total + item.seconds, 0),
+    ...accuracy(counts), vocabularyCount: data.entries.length, studySeconds: [...data.study, ...data.activity ?? []].reduce((total, item) => total + item.seconds, 0),
     byEntry: Object.fromEntries([...byEntry].map(([entryId, count]) => [entryId, accuracy(count)])),
   };
 }
@@ -167,7 +173,7 @@ export function decode(text: string): unknown {
 }
 
 export function restoreBackup(text: string): Data {
-  const payload = parsed(z.object({ format: z.literal(format), version: z.union([z.literal(version), z.literal(2)]), kind: z.literal('backup'), data: z.unknown() }), decode(text));
+  const payload = parsed(z.object({ format: z.literal(format), version: z.union([z.literal(version), z.literal(2), z.literal(3)]), kind: z.literal('backup'), data: z.unknown() }), decode(text));
   const data = readData(payload.data);
   return { ...data, settings: { ...data.settings, starterCleanupDone: true } };
 }

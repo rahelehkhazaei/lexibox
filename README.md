@@ -36,15 +36,19 @@ The Android workflow runs for pull requests and pushes against `main` or `master
 
 Choose **Light**, **Dark**, or **System default** in **Settings → Appearance**. Changes apply immediately and persist on the device. System default follows Android’s theme. Android’s picker and share sheet are system screens and follow Android’s settings.
 
+## Dictionary and saving
+
+Search in English or Russian on the opening screen. Russian inflected forms such as **книгами** and **работаю** lead to their dictionary entries. Toggle the Cyrillic keyboard when needed. Tap the bookmark to save directly to Box 1, or open a result for meanings, examples, grammar and word forms. Unbookmarking keeps the study record available if you save the entry again.
+
 ## Example sentences
 
-Tap a word in **Vocabulary** to see its meaning, pronunciation, and example. Practice also shows an available example after you answer. For many Russian spellings, LexiBox supplies a short bilingual example without a connection. Add a personal example through **Edit word → Examples and context practice**. Personal examples and imported examples take priority and remain in backups. Community examples appear with their sources and are supplied by the app.
+Tap a word in **Dictionary** or **Saved** to see its meaning, pronunciation, and example. Practice also shows an available example after you answer. For many Russian spellings, LexiBox supplies a short bilingual example without a connection. Add a personal example through **Edit word → Examples and context practice**. Personal and imported examples take priority and remain in backups. Community examples are bundled, attributed, and ranked against your saved vocabulary and review history. Tap a Russian word in a sentence to look it up and save it without leaving the review.
 
 ## Practice and pronunciation
 
 - The six modes each maintain their own schedule. Due independent recall with Good or Easy moves up one box. Hard shortens a due review’s interval while retaining its box. Again and misses reset to Box 1. Early correct practice, retries, reveals and slow listening prompts don’t advance a box.
 - New entries remain unassessed until reviewed. A miss can be retried after intervening questions. A one-entry session needs a later session to supply an independent retry.
-- The initial study allowance is eight minutes per language within a 45-minute overall daily limit. LexiBox counts foreground practice time and stops counting after 60 seconds without interaction.
+- Activity records actual foreground use by section. Dictionary reading can continue for five minutes without input and other sections for two minutes. There is no daily study goal or time limit. Open **Activity** for date filters, time charts and review statistics.
 - In **Settings → Pronunciation**, check the selected language’s voice. In Android **Text-to-speech output**, choose an engine and download that language’s offline voice data. Voice installation is managed by Android. LexiBox uses synthetic speech and prefers installed offline voices for the selected language.
 - Russian entries show an offline Latin-letter pronunciation guide in the library and after answering. Capitals mark known stress, and the guide leaves unknown stress unmarked. You can enter your own phonetics or IPA in the editor or import them with your vocabulary. Your supplied transcription is used when available.
 - Android asks for notification permission only when enabling reminders. Reminders use inexact local-time alarms and may be delayed by battery management.

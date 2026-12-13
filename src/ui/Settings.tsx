@@ -6,16 +6,6 @@ import type { TransferView } from './BulkTransfer';
 import { AudioButton, LanguageSelect, SectionHeader } from './shared';
 import type { Commit, Speak } from './shared';
 
-function Minutes({ value, label, onChange }: { value: number; label: string; onChange: (value: number) => void }) {
-  return <label className="field">{label}
-    <input key={value} type="number" min={1} max={1440} inputMode="numeric" defaultValue={value} onBlur={(event) => {
-      const proposed = event.target.valueAsNumber;
-      if (Number.isInteger(proposed) && proposed >= 1 && proposed <= 1440 && proposed !== value) onChange(proposed);
-      else event.target.value = String(value);
-    }} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
-  </label>;
-}
-
 export function Settings({ data, commit, speak, openTransfer }: { data: Data; commit: Commit; speak: Speak; openTransfer: (view: TransferView) => void }) {
   const settings = data.settings;
   const language = settings.language;
@@ -79,11 +69,15 @@ export function Settings({ data, commit, speak, openTransfer }: { data: Data; co
     </section>
     <details className="panel panel-pad settings-disclosure">
       <summary><Globe2 size={19} /> Study preferences</summary>
-      <div className="fields-grid"><label className="field">Study language<LanguageSelect data={data} onChange={(value) => void update({ language: value })} /></label>
-        <Minutes value={settings.allowances[language] ?? 8} label={`${name} allowance (minutes)`} onChange={(value) => void commit((current) => ({
-          ...current, settings: { ...current.settings, allowances: { ...current.settings.allowances, [language]: value } },
-        }))} />
-        <Minutes value={settings.dailyMinutes} label="Overall daily limit (minutes)" onChange={(dailyMinutes) => void update({ dailyMinutes })} /></div>
+      <div className="fields-grid">
+        <label className="field">Study language<LanguageSelect data={data} onChange={(value) => void update({ language: value })} /></label>
+        <label className="field">Example difficulty<select aria-label="Example difficulty" value={settings.proficiency ?? 'auto'}
+          onChange={(event) => void update({ proficiency: event.target.value as Preferences['proficiency'] })}>
+          <option value="auto">Adaptive</option>{['A0','A1','A2','B1','B2','C1','C2'].map((level) => <option key={level}>{level}</option>)}
+        </select></label>
+      </div>
+      <label className="checkbox"><input type="checkbox" checked={settings.exampleHighlights !== false}
+        onChange={(event) => void update({ exampleHighlights: event.target.checked })} /> Highlight familiar words in examples</label>
       <div className="setting-checkbox"><label className="checkbox"><input type="checkbox" checked={settings.strictYo} onChange={(event) => void update({ strictYo: event.target.checked })} /> Require ё when appropriate</label><p>Apply strict е/ё spelling to Russian answers.</p></div>
       <details open={newLanguage} onToggle={(event) => setNewLanguage(event.currentTarget.open)}>
         <summary>Add a study language</summary>
